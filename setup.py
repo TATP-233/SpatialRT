@@ -4,8 +4,9 @@
 
 Supports two installation modes:
   1. Default instant install (`pip install -e .`):
-     Packages `csrc/splitspace_kernels.cu` and `csrc/splitspace_kernels.h` directly
-     inside the wheel; `spatialrt.ops.compiler` compiles a GPU-exact binary (`sm_80`,
+     `csrc/` holds the only copy of the kernel source. Editable installs read it in place;
+     wheels get a copy in `spatialrt/_csrc/` at build time (`BuildPyWithKernels` below).
+     `spatialrt.ops.compiler` compiles a GPU-exact binary (`sm_80`,
      `sm_86`, `sm_89`, `sm_90`, ...) on first launch in ~1.5s and caches it in
      `$SPATIALRT_CACHE_DIR` (zero PyTorch C++ ABI version mismatch across clusters!).
   2. Ahead-of-time PyTorch C++/CUDAExtension build (`SPATIALRT_BUILD_CUDA_EXT=1 pip install -e . --no-build-isolation`):
@@ -17,10 +18,24 @@ from __future__ import annotations
 
 import os
 import re
+import shutil
 from pathlib import Path
 from setuptools import find_packages, setup
+from setuptools.command.build_py import build_py
 
 ROOT_DIR = Path(__file__).resolve().parent
+KERNEL_SOURCES = ("splitspace_kernels.cu", "splitspace_kernels.h")
+
+
+class BuildPyWithKernels(build_py):
+    """Copies the CUDA kernel source from `csrc/` into the built package (`spatialrt/_csrc/`)."""
+
+    def run(self) -> None:
+        super().run()
+        dst = Path(self.build_lib) / "spatialrt" / "_csrc"
+        dst.mkdir(parents=True, exist_ok=True)
+        for name in KERNEL_SOURCES:
+            shutil.copy2(ROOT_DIR / "csrc" / name, dst / name)
 
 
 def get_version() -> str:
@@ -57,15 +72,12 @@ def get_ext_modules():
 
 
 ext_modules, cmdclass = get_ext_modules()
+cmdclass["build_py"] = BuildPyWithKernels
 
 setup(
     name="spatialrt",
     version=get_version(),
     packages=find_packages(include=["spatialrt", "spatialrt.*"]),
-    include_package_data=True,
-    package_data={
-        "spatialrt": ["_csrc/*.cu", "_csrc/*.h"],
-    },
     ext_modules=ext_modules,
     cmdclass=cmdclass,
 )

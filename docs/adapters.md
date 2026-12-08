@@ -99,7 +99,7 @@ SpatialRT integrates with Unreal Engine 5.8.2 at two stages via `csrc/ue5_plugin
    daemon.close()
    ```
 2. **Closed-Loop Zero-Shot Sim-to-Engine Deployment**:
-   Policies trained purely in `SplitSpaceSensor` on non-RTX A800 GPUs can be evaluated zero-shot inside live UE 5.8.2 (`use_lumen=True, shadows=True`) via `RLBatchShmClient` over `/dev/shm` `mmap`. See [`examples/ue5_zeroshot_deploy.py`](../examples/ue5_zeroshot_deploy.py).
+   Policies trained purely in `SplitSpaceSensor` on non-RTX A800 GPUs can be evaluated zero-shot inside live UE 5.8.2 (`use_lumen=True, shadows=True`) via `RLBatchShmClient` over `/dev/shm` `mmap`. See [`examples/simulators/ue5_zero_shot_eval.py`](../examples/simulators/ue5_zero_shot_eval.py).
 
 ---
 

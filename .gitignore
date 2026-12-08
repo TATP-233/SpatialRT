@@ -38,8 +38,12 @@ compile_commands.json
 *.avi
 *.mov
 .spatialrt_cache/
-examples/*.png
+examples/**/*.png
 benchmarks/results/
+
+# Kernel source copied into wheels at build time and prebuilt kernels (the source lives in csrc/)
+spatialrt/_csrc/
+spatialrt/_bin/
 
 # Testing & tooling
 .pytest_cache/

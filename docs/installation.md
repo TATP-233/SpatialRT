@@ -19,7 +19,7 @@ SpatialRT is a pure-CUDA embodied visual & physical interaction engine (`csrc/sp
 
 ## 2. Install from Source (Recommended — Instant JIT Mode)
 
- modeled after modern GPU kernel libraries, SpatialRT's default editable installation completes in **< 3 seconds** and automatically compiles an architecture-exact binary (`-O3 --use_fast_math -arch=sm_XX`) on first GPU launch, caching it in `$SPATIALRT_CACHE_DIR`:
+Like modern GPU kernel libraries, SpatialRT's default editable installation completes in **< 3 seconds** and automatically compiles an architecture-exact binary (`-O3 --use_fast_math -arch=sm_XX`) on first GPU launch, caching it in `$SPATIALRT_CACHE_DIR`:
 
 ```bash
 git clone https://github.com/xkqin/SpatialRT-Engine.git

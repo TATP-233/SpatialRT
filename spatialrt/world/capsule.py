@@ -27,7 +27,7 @@ class SceneCapsule:
 
     Standard `.npz` keys:
       - `probes_pos_m` (`[P, 3]` float32 right-handed meters) or `probes_pos_cm` (`[P, 3]` left-handed cm)
-      - `probes_rgb_u8` (`[P, 6, S, S, 3]` uint8 sRGB 6-face $90^\circ$ cubemaps)
+      - `probes_rgb_u8` (`[P, 6, S, S, 3]` uint8 sRGB 6-face 90-degree cubemaps)
       - `probes_rad_cm` (`[P, 6, S, S]` float32 Euclidean radial depth in cm)
       - `esdf_m` (optional `[Nx, Ny, Nz]` float32 Exact-EDT obstacle clearance in meters)
       - `esdf_bounds_m` (optional `[xmin, xmax, ymin, ymax, zmin, zmax]` float32 meters)
