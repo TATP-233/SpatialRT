@@ -329,6 +329,7 @@ def bake_capsule_from_mesh_gpu(
     r1 = torch.sqrt(torch.rand((24000, 1), device=dev))
     r2 = torch.rand((24000, 1), device=dev)
     surf_pts = (1.0 - r1) * v0[pick_f] + r1 * (1.0 - r2) * v1[pick_f] + r1 * r2 * v2[pick_f]
+    surf_nrms = nrm[pick_f]
 
     gx, gy, gz = torch.meshgrid(
         torch.linspace(float(bmin[0]), float(bmax[0]), nx, device=dev),
@@ -339,7 +340,11 @@ def bake_capsule_from_mesh_gpu(
     q_pts = torch.stack([gx.reshape(-1), gy.reshape(-1), gz.reshape(-1)], dim=-1)
     d_out = torch.empty((len(q_pts),), dtype=torch.float32, device=dev)
     for s0 in range(0, len(q_pts), 8192):
-        d_out[s0 : s0 + 8192] = torch.cdist(q_pts[s0 : s0 + 8192], surf_pts).min(dim=-1).values
+        q_chunk = q_pts[s0 : s0 + 8192]
+        min_d, idx = torch.cdist(q_chunk, surf_pts).min(dim=-1)
+        dot_n = ((q_chunk - surf_pts[idx]) * surf_nrms[idx]).sum(dim=-1)
+        sgn = torch.where(dot_n < 0.0, -1.0, 1.0)
+        d_out[s0 : s0 + 8192] = sgn * min_d
     esdf_m = d_out.reshape(nx, ny, nz).cpu().numpy()
     esdf_bounds_m = np.array([bmin[0], bmax[0], bmin[1], bmax[1], bmin[2], bmax[2]], dtype=np.float32)
 

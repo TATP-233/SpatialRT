@@ -40,12 +40,16 @@ mutator.rollback()
 
 ---
 
-## 3. `SpatialWorld-Bench` Evaluation Protocol (3,600 Paired Episodes)
+## 3. `SpatialWorld-Bench` Evaluation Protocol (3,600 Zero-Leakage Episodes across 5 Tracks)
 
-`SpatialWorld-Bench` evaluates embodied policies across **3,600 paired `(Nominal, Mutated)` episodes** spanning three task families:
-1. **Articulated Tabletop & Mobile Manipulation** (object relocation, distractor injection, lighting/tabletop perturbation);
-2. **Indoor Goal & Vision-Language Navigation** (corridor barricade injection, shortcut door closure requiring topological detour);
-3. **3D Urban Aerial Navigation & VLN** (canyon obstacle injection, dynamic peer UAV occlusion, and held-out district generalization under the official `25.0 m` `OpenFlyV2` protocol).
+`SpatialWorld-Bench` defines **3,600 canonical bilingual episodes** partitioned across a strict four-way zero-leakage city split (`Train 2,160` / `Val-Seen 440` / `Val-Unseen-Layout 480` / `Test-Unseen-District 520`) over **five multi-embodiment tracks**:
+1. **T1: Indoor R2R & Two-Story Stairs (900 episodes)** — multi-floor room-to-room vision-language navigation across 15 commercial building categories;
+2. **T2: Continuous Street-to-Interior Locomotion & Grasping (800 episodes)** — cross-threshold automatic-door traversal and frictional object manipulation (`Unitree Go2`, `Unitree G1`, `9-DoF Panda`, `12-DoF TidyBot+Panda`);
+3. **T3: Street Signage Navigation & Topological Detour (600 episodes)** — urban street VLN guided by storefront signage;
+4. **T4: 3D Aerial Facade VLN & Turbulent Gust Hover (500 episodes)** — 6-DoF quadrotor navigation under wind gusts and official `25.0 m` / strict `5.0 m` stopping protocols;
+5. **T5: Air–Ground Counterfactual Multi-Agent Search (800 episodes)** — collaborative aerial-scout and ground-robot target localization.
+
+For counterfactual robustness audits, any canonical episode can be paired on-the-fly with a `WorldMutator` intervention twin `(Nominal, Mutated)` (e.g., locked shortcut doors, corridor roadblocks, or relocated tabletop items) with deterministic sub-100 ms rollback.
 
 ### Primary Metrics
 - **Nominal SR / SPL**: Success Rate and Success weighted by Path Length in the unmodified scene.

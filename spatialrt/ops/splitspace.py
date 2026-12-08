@@ -25,7 +25,7 @@ from .compiler import ensure_spatialrt_cuda_lib
 from .esdf import ESDFCollider
 
 TILE_SZ = 16
-MAX_TILE_TRIS = 4096
+MAX_TILE_TRIS = 256
 
 
 @dataclass
@@ -43,6 +43,7 @@ class SplitSpaceCameraCfg:
     exposure_scale: float = 0.98
     contact_shadow: bool = False
     cams_per_world: int = 1
+    max_scratch_cams: int = 2048
 
     @classmethod
     def from_pinhole_params(
@@ -331,20 +332,27 @@ class SplitSpaceSensor:
             tiles_y = (self.H + TILE_SZ - 1) // TILE_SZ
             num_tiles = tiles_x * tiles_y
 
-            self.cam_scratch = torch.empty((self.num_envs, 20), dtype=torch.float32, device=self.dev)
+            if self._has_user_dyn:
+                raw_chunk = max(self.cams_per_world, int(cfg.max_scratch_cams))
+                aligned_chunk = ((raw_chunk + self.cams_per_world - 1) // self.cams_per_world) * self.cams_per_world
+                self._scratch_cams = min(self.num_envs, aligned_chunk)
+            else:
+                self._scratch_cams = self.num_envs
+
+            self.cam_scratch = torch.empty((self._scratch_cams, 20), dtype=torch.float32, device=self.dev)
             self.pv_scratch = torch.empty(
-                (self.num_envs, max(1, self.V), 8) if self._has_user_dyn else (1, 1, 8),
+                (self._scratch_cams, max(1, self.V), 8) if self._has_user_dyn else (1, 1, 8),
                 dtype=torch.float32,
                 device=self.dev,
             )
-            self.tile_counts = torch.empty((self.num_envs * num_tiles,), dtype=torch.int32, device=self.dev)
+            self.tile_counts = torch.empty((self._scratch_cams * num_tiles,), dtype=torch.int32, device=self.dev)
             self.tile_lists = torch.empty(
-                (self.num_envs * num_tiles * MAX_TILE_TRIS,) if self._has_user_dyn else (1,),
+                (self._scratch_cams * num_tiles * MAX_TILE_TRIS,) if self._has_user_dyn else (1,),
                 dtype=torch.int32,
                 device=self.dev,
             )
             self.out_rgbd_f16 = torch.empty((self.num_envs, self.H, self.W, 4), dtype=torch.float16, device=self.dev)
-            self.out_rgb_u8 = torch.empty((self.num_envs, self.H, self.W, 3), dtype=torch.uint8, device=self.dev)
+            self.out_rgb_u8: torch.Tensor | None = None
 
             self._dummy_lh_poses = torch.zeros((self.num_worlds, self.num_links, 7), dtype=torch.float32, device=self.dev)
             self._dummy_lh_poses[:, :, 2] = -999999.0
@@ -472,48 +480,62 @@ class SplitSpaceSensor:
         n_cams = int(cam_deg_gpu.shape[0])
         assert n_cams <= self.num_envs, f"Requested n_cams={n_cams} > max_envs={self.num_envs}"
         k_cams = int(cams_per_world if cams_per_world is not None else self.cams_per_world)
-        if self._has_user_dyn and lh_poses_gpu is not None:
+        has_dyn = self._has_user_dyn and lh_poses_gpu is not None
+        if has_dyn:
             poses_buf = lh_poses_gpu.contiguous()
             v_cnt, t_cnt = self.V, self.T
         else:
             poses_buf = self._dummy_lh_poses
             v_cnt, t_cnt = 0, 0
 
-        out_buf = self.out_rgbd_f16[:n_cams] if rgbd else self.out_rgb_u8[:n_cams]
+        if rgbd:
+            out_buf = self.out_rgbd_f16[:n_cams]
+        else:
+            if self.out_rgb_u8 is None:
+                self.out_rgb_u8 = torch.empty((self.num_envs, self.H, self.W, 3), dtype=torch.uint8, device=self.dev)
+            out_buf = self.out_rgb_u8[:n_cams]
+
+        cam_ctg = cam_deg_gpu.contiguous()
         stream = torch.cuda.current_stream(self.dev).cuda_stream
-        err = self._fn(
-            self.v_pos.data_ptr(),
-            self.v_nrm.data_ptr(),
-            self.v_col.data_ptr(),
-            self.v_link.data_ptr(),
-            self.tris.data_ptr(),
-            self.probes_pos.data_ptr(),
-            self.probes_rgb.data_ptr(),
-            self.probes_rad.data_ptr(),
-            poses_buf.data_ptr(),
-            cam_deg_gpu.contiguous().data_ptr(),
-            self.cam_scratch.data_ptr(),
-            self.pv_scratch.data_ptr(),
-            self.tile_counts.data_ptr(),
-            self.tile_lists.data_ptr(),
-            out_buf.data_ptr(),
-            self.P,
-            self.S,
-            n_cams,
-            v_cnt,
-            t_cnt,
-            self.num_links,
-            self.W,
-            self.H,
-            float(self.cfg.fov_deg),
-            float(self.cfg.exposure_scale),
-            1 if self.cfg.contact_shadow else 0,
-            1 if rgbd else 0,
-            k_cams,
-            stream,
-        )
-        if err != 0:
-            raise RuntimeError(f"SpatialRT SplitSpace CUDA kernel failed with cudaError_t={err}")
+        step = max(k_cams, (self._scratch_cams // k_cams) * k_cams) if has_dyn else self._scratch_cams
+
+        for s in range(0, n_cams, step):
+            e = min(n_cams, s + step)
+            chunk_n = e - s
+            poses_chunk = poses_buf[s // k_cams : (e + k_cams - 1) // k_cams] if has_dyn else poses_buf
+            err = self._fn(
+                self.v_pos.data_ptr(),
+                self.v_nrm.data_ptr(),
+                self.v_col.data_ptr(),
+                self.v_link.data_ptr(),
+                self.tris.data_ptr(),
+                self.probes_pos.data_ptr(),
+                self.probes_rgb.data_ptr(),
+                self.probes_rad.data_ptr(),
+                poses_chunk.data_ptr(),
+                cam_ctg[s:e].data_ptr(),
+                self.cam_scratch.data_ptr(),
+                self.pv_scratch.data_ptr(),
+                self.tile_counts.data_ptr(),
+                self.tile_lists.data_ptr(),
+                out_buf[s:e].data_ptr(),
+                self.P,
+                self.S,
+                chunk_n,
+                v_cnt,
+                t_cnt,
+                self.num_links,
+                self.W,
+                self.H,
+                float(self.cfg.fov_deg),
+                float(self.cfg.exposure_scale),
+                1 if self.cfg.contact_shadow else 0,
+                1 if rgbd else 0,
+                k_cams,
+                stream,
+            )
+            if err != 0:
+                raise RuntimeError(f"SpatialRT SplitSpace CUDA kernel failed with cudaError_t={err}")
         return out_buf
 
     def render_from_isaac_states(

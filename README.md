@@ -78,8 +78,8 @@ New simulator adapters, scene bakers, benchmarks and fixes are all welcome, and 
 
 ```bibtex
 @article{qin2026spatialrt,
-  title   = {SpatialRT: Memory-Efficient Rendering for Massively Parallel Embodied Tasks Across Simulators},
-  author  = {Qin, Xukun and Zhang, Pingrui and Wang, Haotian and Gao, Xianqiang and You, Zhongrui and Liu, Junli and Wang, Dong and Wang, Zhigang and Zhao, Bin},
+  title   = {SpatialRT: Over 300x Acceleration for Photorealistic Embodied Simulation},
+  author  = {Qin, Xukun and Zhang, Pingrui and Wang, Haotian and Gao, Xianqiang and You, Zhongrui and Liu, Junli and Wang, Zhigang and Wang, Dong and Zhao, Bin},
   year    = {2026}
 }
 ```

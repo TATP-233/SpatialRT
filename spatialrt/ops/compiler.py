@@ -82,7 +82,9 @@ def ensure_spatialrt_cuda_lib(device: str | Any = "cuda:0", force_recompile: boo
     arch = f"sm_{major}{minor}"
     arch_compact = f"sm{major}{minor}"
     cu_src = get_cuda_source_path()
-    src_hash = hashlib.sha256(cu_src.read_bytes()).hexdigest()[:12]
+    h_src = cu_src.with_name("splitspace_kernels.h")
+    hash_payload = cu_src.read_bytes() + (h_src.read_bytes() if h_src.exists() else b"")
+    src_hash = hashlib.sha256(hash_payload).hexdigest()[:12]
 
     is_windows = platform.system().lower() == "windows"
     ext = ".dll" if is_windows else ".so"
