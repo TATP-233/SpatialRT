@@ -98,7 +98,7 @@ If you use SpatialRT for your research, please cite our technical report:
 
 ```bibtex
 @article{qin2026spatialrt,
-  title   = {SpatialRT: Photorealistic Embodied Interaction Without a Graphics Pipeline at a Million FPS},
+  title   = {SpatialRT: Memory-Efficient Rendering for Massively Parallel Embodied Tasks Across Simulators},
   author  = {Qin, Xukun and Zhang, Pingrui and Wang, Haotian and Gao, Xianqiang and You, Zhongrui and Liu, Junli and Wang, Zhigang and Zhao, Bin},
   year    = {2026}
 }

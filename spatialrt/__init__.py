@@ -1,6 +1,6 @@
 # Copyright 2026 The SpatialRT Team. All Rights Reserved.
 # SPDX-License-Identifier: Apache-2.0
-"""SpatialRT: Photorealistic Embodied Interaction Without a Graphics Pipeline at a Million FPS.
+"""SpatialRT: Memory-Efficient Rendering for Massively Parallel Embodied Tasks Across Simulators.
 
 Top-level Python package exports. Uses PEP-562 lazy module resolution for GPU/torch submodules
 so `import spatialrt` and `spatialrt.__version__` work cleanly even on CPU-only login nodes.
