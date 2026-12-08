@@ -1,0 +1,56 @@
+[build-system]
+requires = ["setuptools>=64", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "spatialrt"
+dynamic = ["version"]
+description = "A high-throughput pure-CUDA photorealistic embodied interaction engine without a graphics pipeline"
+readme = "README.md"
+license = { text = "Apache-2.0" }
+requires-python = ">=3.10"
+authors = [
+  { name = "The SpatialRT Team" }
+]
+keywords = [
+  "embodied-ai",
+  "robotics",
+  "cuda",
+  "reinforcement-learning",
+  "simulation",
+  "isaac-lab",
+  "mujoco",
+  "unreal-engine",
+]
+classifiers = [
+  "Development Status :: 4 - Beta",
+  "Intended Audience :: Science/Research",
+  "Intended Audience :: Developers",
+  "License :: OSI Approved :: Apache Software License",
+  "Programming Language :: C++",
+  "Programming Language :: Python :: 3",
+  "Programming Language :: Python :: 3.10",
+  "Programming Language :: Python :: 3.11",
+  "Programming Language :: Python :: 3.12",
+  "Topic :: Scientific/Engineering :: Artificial Intelligence",
+]
+dependencies = [
+  "numpy>=1.24",
+  "torch>=2.1",
+]
+
+[project.optional-dependencies]
+mujoco = ["mujoco>=3.1"]
+media = ["Pillow>=10.0", "opencv-python-headless>=4.8", "scipy>=1.10"]
+dev = ["pytest>=7.4", "ruff>=0.4"]
+
+[project.scripts]
+spatialrt = "spatialrt.cli:main"
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-q"
+
+[tool.ruff]
+line-length = 110
+target-version = "py310"

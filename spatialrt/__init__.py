@@ -1,0 +1,93 @@
+# Copyright 2026 The SpatialRT Team. All Rights Reserved.
+# SPDX-License-Identifier: Apache-2.0
+"""SpatialRT: Photorealistic Embodied Interaction Without a Graphics Pipeline at a Million FPS.
+
+Top-level Python package exports. Uses PEP-562 lazy module resolution for GPU/torch submodules
+so `import spatialrt` and `spatialrt.__version__` work cleanly even on CPU-only login nodes.
+"""
+
+from __future__ import annotations
+
+from typing import TYPE_CHECKING, Any
+
+from .version import __version__
+
+if TYPE_CHECKING:
+    from .adapters.airsim import AirSimBatchedQuadrotorEnv, AirSimQuadrotorCfg
+    from .adapters.mujoco import MuJoCoSplitSpaceBridge, attach_spatialrt_to_mujoco, extract_mujoco_dynamic_meshes
+    from .adapters.openflyv2 import OpenFlyV2ProtocolCfg, OpenFlyV2SplitSpaceAdapter
+    from .adapters.robolab import (
+        SpatialRTRoboLabRig,
+        attach_spatialrt_to_robolab_env,
+        strip_rtx_cameras_from_env_cfg,
+    )
+    from .adapters.ue5_daemon import RLBatchShmClient, SpatialRTUEDaemon
+    from .baker.mesh_baker import (
+        bake_capsule_from_mesh_gpu,
+        build_demo_arena_capsule,
+        load_obj_or_stl_mesh,
+        load_urdf_dynamic_links,
+    )
+    from .baker.ue5_baker import bake_capsule_from_ue5, capture_ue5_cubemap_probes
+    from .ops.compiler import ensure_spatialrt_cuda_lib, get_runtime_diagnostics
+    from .ops.esdf import ESDFCollider
+    from .ops.splitspace import (
+        DynamicMeshRegistry,
+        GBufferSplitSpaceSensor,
+        RoboLabCameraCfg,
+        RoboLabCudaCamera,
+        SplitSpaceCameraCfg,
+        SplitSpaceSensor,
+    )
+    from .world.capsule import SceneCapsule
+    from .world.mutator import WorldMutator
+
+_LAZY_EXPORTS: dict[str, tuple[str, str]] = {
+    # Core CUDA operators & ESDF
+    "ensure_spatialrt_cuda_lib": (".ops.compiler", "ensure_spatialrt_cuda_lib"),
+    "get_runtime_diagnostics": (".ops.compiler", "get_runtime_diagnostics"),
+    "ESDFCollider": (".ops.esdf", "ESDFCollider"),
+    "DynamicMeshRegistry": (".ops.splitspace", "DynamicMeshRegistry"),
+    "SplitSpaceCameraCfg": (".ops.splitspace", "SplitSpaceCameraCfg"),
+    "SplitSpaceSensor": (".ops.splitspace", "SplitSpaceSensor"),
+    "GBufferSplitSpaceSensor": (".ops.splitspace", "GBufferSplitSpaceSensor"),
+    "RoboLabCameraCfg": (".ops.splitspace", "RoboLabCameraCfg"),
+    "RoboLabCudaCamera": (".ops.splitspace", "RoboLabCudaCamera"),
+    # Scene Capsules & WorldMutator
+    "SceneCapsule": (".world.capsule", "SceneCapsule"),
+    "WorldMutator": (".world.mutator", "WorldMutator"),
+    # Non-RTX GPU & UE5 Bakers
+    "load_obj_or_stl_mesh": (".baker.mesh_baker", "load_obj_or_stl_mesh"),
+    "load_urdf_dynamic_links": (".baker.mesh_baker", "load_urdf_dynamic_links"),
+    "bake_capsule_from_mesh_gpu": (".baker.mesh_baker", "bake_capsule_from_mesh_gpu"),
+    "build_demo_arena_capsule": (".baker.mesh_baker", "build_demo_arena_capsule"),
+    "capture_ue5_cubemap_probes": (".baker.ue5_baker", "capture_ue5_cubemap_probes"),
+    "bake_capsule_from_ue5": (".baker.ue5_baker", "bake_capsule_from_ue5"),
+    # 2-Line Simulator Adapters
+    "strip_rtx_cameras_from_env_cfg": (".adapters.robolab", "strip_rtx_cameras_from_env_cfg"),
+    "attach_spatialrt_to_robolab_env": (".adapters.robolab", "attach_spatialrt_to_robolab_env"),
+    "SpatialRTRoboLabRig": (".adapters.robolab", "SpatialRTRoboLabRig"),
+    "extract_mujoco_dynamic_meshes": (".adapters.mujoco", "extract_mujoco_dynamic_meshes"),
+    "attach_spatialrt_to_mujoco": (".adapters.mujoco", "attach_spatialrt_to_mujoco"),
+    "MuJoCoSplitSpaceBridge": (".adapters.mujoco", "MuJoCoSplitSpaceBridge"),
+    "SpatialRTUEDaemon": (".adapters.ue5_daemon", "SpatialRTUEDaemon"),
+    "RLBatchShmClient": (".adapters.ue5_daemon", "RLBatchShmClient"),
+    "AirSimQuadrotorCfg": (".adapters.airsim", "AirSimQuadrotorCfg"),
+    "AirSimBatchedQuadrotorEnv": (".adapters.airsim", "AirSimBatchedQuadrotorEnv"),
+    "OpenFlyV2ProtocolCfg": (".adapters.openflyv2", "OpenFlyV2ProtocolCfg"),
+    "OpenFlyV2SplitSpaceAdapter": (".adapters.openflyv2", "OpenFlyV2SplitSpaceAdapter"),
+}
+
+__all__ = ["__version__", *_LAZY_EXPORTS.keys()]
+
+
+def __getattr__(name: str) -> Any:
+    if name in _LAZY_EXPORTS:
+        import importlib
+
+        mod_name, attr_name = _LAZY_EXPORTS[name]
+        mod = importlib.import_module(mod_name, __package__)
+        val = getattr(mod, attr_name)
+        globals()[name] = val
+        return val
+    raise AttributeError(f"module {__name__!r} has no attribute {name!r}")
