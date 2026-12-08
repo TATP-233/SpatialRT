@@ -224,9 +224,9 @@ SpatialRT-Engine/
 If you use **SpatialRT**, **SplitSpace**, or **SpatialWorld-Bench** in your research or engineering systems, please cite our technical report:
 
 ```bibtex
-@article{spatialrt2026,
+@article{qin2026spatialrt,
   title   = {SpatialRT: Photorealistic Embodied Interaction Without a Graphics Pipeline at a Million FPS},
-  author  = {The SpatialRT Team},
+  author  = {Qin, Xukun and Zhang, Pingrui and Wang, Haotian and Gao, Xianqiang and You, Zhongrui and Liu, Junli and Wang, Zhigang and Zhao, Bin},
   year    = {2026}
 }
 ```
