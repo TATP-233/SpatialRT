@@ -78,7 +78,7 @@ attach_spatialrt_to_robolab_env(env.unwrapped, cams, width=128, height=128)  # 2
 
 ```bibtex
 @article{qin2026spatialrt,
-  title   = {SpatialRT: Over 300x Acceleration for Photorealistic Embodied Simulation},
+  title   = {SpatialRT: Over 200x Acceleration for Photorealistic Embodied Simulation},
   author  = {Qin, Xukun and Zhang, Pingrui and Wang, Haotian and Gao, Xianqiang and You, Zhongrui and Liu, Junli and Wang, Zhigang and Wang, Dong and Zhao, Bin},
   year    = {2026}
 }
