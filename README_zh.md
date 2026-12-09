@@ -44,8 +44,8 @@ SpatialRT 把成千上万个并行世界的物理状态直接变成逼真的 RGB
 ## 安装
 
 ```bash
-git clone https://github.com/xkqin/SpatialRT-Engine.git
-cd SpatialRT-Engine
+git clone https://github.com/xkqin/SpatialRT.git
+cd SpatialRT
 pip install -e .
 
 spatialrt info                        # 查看 GPU 和 nvcc
@@ -72,7 +72,7 @@ attach_spatialrt_to_robolab_env(env.unwrapped, cams, width=128, height=128)  # 2
 
 ## 参与贡献
 
-欢迎新的仿真器适配器、场景烘焙器、测速脚本和修复，也欢迎把 SplitSpace 移植到其他 GPU（AMD、Intel、Apple 芯片、国产加速卡）。目录结构和提交方式见[贡献指南](.github/CONTRIBUTING.md)。问题和 bug 请提 [GitHub Issues](https://github.com/xkqin/SpatialRT-Engine/issues)。
+欢迎新的仿真器适配器、场景烘焙器、测速脚本和修复，也欢迎把 SplitSpace 移植到其他 GPU（AMD、Intel、Apple 芯片、国产加速卡）。目录结构和提交方式见[贡献指南](.github/CONTRIBUTING.md)。问题和 bug 请提 [GitHub Issues](https://github.com/xkqin/SpatialRT/issues)。
 
 ## 引用
 

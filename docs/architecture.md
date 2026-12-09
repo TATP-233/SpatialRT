@@ -23,7 +23,7 @@ Source: [`csrc/splitspace_kernels.cu`](../csrc/splitspace_kernels.cu) (ABI in [`
 ## Code layout
 
 ```text
-SpatialRT-Engine/
+SpatialRT/
 ├── csrc/                  # the CUDA operator, the only copy of the kernel source
 │   ├── splitspace_kernels.cu / .h
 │   ├── torch_bindings.cpp # optional ahead-of-time PyTorch extension (spatialrt._C)

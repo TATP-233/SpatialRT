@@ -22,8 +22,8 @@ SpatialRT is a pure-CUDA embodied visual & physical interaction engine (`csrc/sp
 Like modern GPU kernel libraries, SpatialRT's default editable installation completes in **< 3 seconds** and automatically compiles an architecture-exact binary (`-O3 --use_fast_math -arch=sm_XX`) on first GPU launch, caching it in `$SPATIALRT_CACHE_DIR`:
 
 ```bash
-git clone https://github.com/xkqin/SpatialRT-Engine.git
-cd SpatialRT-Engine
+git clone https://github.com/xkqin/SpatialRT.git
+cd SpatialRT
 
 # Core installation (PyTorch + NumPy + Pure-CUDA SplitSpace JIT)
 pip install -e .
@@ -78,7 +78,7 @@ pip install --no-build-isolation -e .
 Activate your existing `isaaclab` or `robolab` conda/uv environment and install SpatialRT **without** overriding Isaac Sim's pinned PyTorch build:
 ```bash
 conda activate isaaclab   # or your robolab / Isaac Sim Python environment
-pip install --no-deps -e /path/to/SpatialRT-Engine
+pip install --no-deps -e /path/to/SpatialRT
 ```
 
 > **CRITICAL NON-RTX CLUSTER RULE (`A100 / A800 / H100 / H800`)**:

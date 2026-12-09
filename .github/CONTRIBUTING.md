@@ -5,8 +5,8 @@ Thank you for your interest in SpatialRT. New simulator adapters, scene bakers, 
 ## Development setup
 
 ```bash
-git clone https://github.com/xkqin/SpatialRT-Engine.git
-cd SpatialRT-Engine
+git clone https://github.com/xkqin/SpatialRT.git
+cd SpatialRT
 pip install -e ".[dev]"
 
 pytest                 # unit tests, no GPU needed
@@ -38,4 +38,4 @@ spatialrt smoke-test   # end-to-end check, needs a GPU
 
 ## Reporting issues
 
-Please open a GitHub [Issue](https://github.com/xkqin/SpatialRT-Engine/issues) with the output of `spatialrt info` and the smallest script that shows the problem.
+Please open a GitHub [Issue](https://github.com/xkqin/SpatialRT/issues) with the output of `spatialrt info` and the smallest script that shows the problem.

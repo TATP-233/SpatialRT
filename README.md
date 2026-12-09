@@ -44,8 +44,8 @@ Options and launch flags for each are in [Simulator Adapters](docs/adapters.md).
 ## Install
 
 ```bash
-git clone https://github.com/xkqin/SpatialRT-Engine.git
-cd SpatialRT-Engine
+git clone https://github.com/xkqin/SpatialRT.git
+cd SpatialRT
 pip install -e .
 
 spatialrt info                        # GPUs and nvcc
@@ -72,7 +72,7 @@ attach_spatialrt_to_robolab_env(env.unwrapped, cams, width=128, height=128)  # 2
 
 ## Contributing
 
-New simulator adapters, scene bakers, benchmarks and fixes are all welcome, and so are ports of SplitSpace to other GPUs (AMD, Intel, Apple silicon, China-made accelerators). The [contributing guide](.github/CONTRIBUTING.md) explains the layout and how to send a change. Questions and bug reports go to [GitHub Issues](https://github.com/xkqin/SpatialRT-Engine/issues).
+New simulator adapters, scene bakers, benchmarks and fixes are all welcome, and so are ports of SplitSpace to other GPUs (AMD, Intel, Apple silicon, China-made accelerators). The [contributing guide](.github/CONTRIBUTING.md) explains the layout and how to send a change. Questions and bug reports go to [GitHub Issues](https://github.com/xkqin/SpatialRT/issues).
 
 ## Citation
 
