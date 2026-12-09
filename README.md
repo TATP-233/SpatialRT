@@ -23,7 +23,7 @@ Physics engines already step thousands of worlds on one GPU; the cameras are wha
 
 - **No graphics pipeline.** Pure CUDA C++. Runs on datacenter GPUs without RT cores as well as on RTX cards (NVIDIA, `sm_80` and newer).
 - **One scene, every world.** A read-only Scene Capsule, baked in 2 to 6 seconds, is shared by all environments on the GPU.
-- **Scale.** 65,535 dynamic worlds on one A800; more than 1M FPS on one RTX 4090; 893K FPS on 48 A800 GPUs at 97.4% weak scaling.
+- **Scale.** Up to 65,535 concurrent worlds on one GPU (40,960 articulated 256×256 robot worlds on one A800; 1.01M FPS peak on one RTX 4090); 893K FPS on 48 A800 GPUs at 97.4% weak scaling.
 - **Two-line drop-in.** Swap the RTX cameras of an Isaac Lab or RoboLab task for SplitSpace. FP16 RGB-D stays in GPU memory.
 - **Many agents.** K agents per world see one another; N worlds render in one batch.
 - **Spatial tools.** Exact-EDT 3D-ESDF clearance and swept-ray collision; `WorldMutator` adds obstacles, closes doors and moves furniture, then rolls back deterministically.

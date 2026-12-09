@@ -5,11 +5,17 @@
 from .airsim import AirSimBatchedQuadrotorEnv, AirSimQuadrotorCfg
 from .mujoco import MuJoCoSplitSpaceBridge, attach_spatialrt_to_mujoco, extract_mujoco_dynamic_meshes
 from .openflyv2 import OpenFlyV2ProtocolCfg, OpenFlyV2SplitSpaceAdapter
-from .robolab import SpatialRTRoboLabRig, attach_spatialrt_to_robolab_env, strip_rtx_cameras_from_env_cfg
+from .robolab import (
+    SpatialRTRoboLabRig,
+    attach_spatialrt_to_robolab_env,
+    strip_hydra_cameras_from_env_cfg,
+    strip_rtx_cameras_from_env_cfg,
+)
 from .ue5_daemon import RLBatchShmClient, SpatialRTUEDaemon
 
 __all__ = [
     "strip_rtx_cameras_from_env_cfg",
+    "strip_hydra_cameras_from_env_cfg",
     "attach_spatialrt_to_robolab_env",
     "SpatialRTRoboLabRig",
     "extract_mujoco_dynamic_meshes",

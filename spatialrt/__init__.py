@@ -19,6 +19,7 @@ if TYPE_CHECKING:
     from .adapters.robolab import (
         SpatialRTRoboLabRig,
         attach_spatialrt_to_robolab_env,
+        strip_hydra_cameras_from_env_cfg,
         strip_rtx_cameras_from_env_cfg,
     )
     from .adapters.ue5_daemon import RLBatchShmClient, SpatialRTUEDaemon
@@ -65,6 +66,7 @@ _LAZY_EXPORTS: dict[str, tuple[str, str]] = {
     "bake_capsule_from_ue5": (".baker.ue5_baker", "bake_capsule_from_ue5"),
     # 2-Line Simulator Adapters
     "strip_rtx_cameras_from_env_cfg": (".adapters.robolab", "strip_rtx_cameras_from_env_cfg"),
+    "strip_hydra_cameras_from_env_cfg": (".adapters.robolab", "strip_hydra_cameras_from_env_cfg"),
     "attach_spatialrt_to_robolab_env": (".adapters.robolab", "attach_spatialrt_to_robolab_env"),
     "SpatialRTRoboLabRig": (".adapters.robolab", "SpatialRTRoboLabRig"),
     "extract_mujoco_dynamic_meshes": (".adapters.mujoco", "extract_mujoco_dynamic_meshes"),

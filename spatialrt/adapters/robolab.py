@@ -101,6 +101,10 @@ def strip_rtx_cameras_from_env_cfg(env_cfg: Any) -> dict[str, dict[str, Any]]:
     return extracted
 
 
+# Alias matching technical report Appendix notation
+strip_hydra_cameras_from_env_cfg = strip_rtx_cameras_from_env_cfg
+
+
 def _quat_wxyz_to_rotmat_np(q_wxyz: np.ndarray) -> np.ndarray:
     q = np.asarray(q_wxyz, dtype=np.float64)
     q = q / max(float(np.linalg.norm(q)), 1e-12)

@@ -19,7 +19,7 @@
 #endif
 
 #define SPATIALRT_TILE_SZ 16
-#define SPATIALRT_MAX_TILE_TRIS 256
+#define SPATIALRT_MAX_TILE_TRIS 4096
 
 struct __align__(16) SpatialRTCam {
     float eye[3];

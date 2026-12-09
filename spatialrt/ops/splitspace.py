@@ -25,7 +25,8 @@ from .compiler import ensure_spatialrt_cuda_lib
 from .esdf import ESDFCollider
 
 TILE_SZ = 16
-MAX_TILE_TRIS = 256
+MAX_TILE_TRIS = 4096
+CUDA_MAX_GRID_Y = 65535
 
 
 @dataclass
@@ -43,7 +44,7 @@ class SplitSpaceCameraCfg:
     exposure_scale: float = 0.98
     contact_shadow: bool = False
     cams_per_world: int = 1
-    max_scratch_cams: int = 2048
+    max_scratch_cams: int = 8192
 
     @classmethod
     def from_pinhole_params(
@@ -332,12 +333,25 @@ class SplitSpaceSensor:
             tiles_y = (self.H + TILE_SZ - 1) // TILE_SZ
             num_tiles = tiles_x * tiles_y
 
+            # Hardware gridDim.y cap is 65,535; static scenes up to 65,535 envs execute in 1 zero-slice launch
+            max_safe_grid_y = max(self.cams_per_world, (CUDA_MAX_GRID_Y // self.cams_per_world) * self.cams_per_world)
             if self._has_user_dyn:
-                raw_chunk = max(self.cams_per_world, int(cfg.max_scratch_cams))
-                aligned_chunk = ((raw_chunk + self.cams_per_world - 1) // self.cams_per_world) * self.cams_per_world
+                bytes_per_cam = max(1, num_tiles * MAX_TILE_TRIS * 4 + max(1, self.V) * 32 + num_tiles * 4 + 80)
+                try:
+                    free_bytes, _ = torch.cuda.mem_get_info(self.dev)
+                    out_bytes = self.num_envs * self.H * self.W * 8
+                    budget_bytes = max(256 * 1024 * 1024, int((free_bytes - out_bytes) * 0.45))
+                    vram_cap = max(self.cams_per_world, budget_bytes // bytes_per_cam)
+                except Exception:
+                    vram_cap = int(cfg.max_scratch_cams)
+                target_cams = min(int(cfg.max_scratch_cams), vram_cap, max_safe_grid_y)
+                aligned_chunk = max(
+                    self.cams_per_world,
+                    min(max_safe_grid_y, (target_cams // self.cams_per_world) * self.cams_per_world),
+                )
                 self._scratch_cams = min(self.num_envs, aligned_chunk)
             else:
-                self._scratch_cams = self.num_envs
+                self._scratch_cams = min(self.num_envs, max_safe_grid_y)
 
             self.cam_scratch = torch.empty((self._scratch_cams, 20), dtype=torch.float32, device=self.dev)
             self.pv_scratch = torch.empty(
@@ -497,7 +511,43 @@ class SplitSpaceSensor:
 
         cam_ctg = cam_deg_gpu.contiguous()
         stream = torch.cuda.current_stream(self.dev).cuda_stream
-        step = max(k_cams, (self._scratch_cams // k_cams) * k_cams) if has_dyn else self._scratch_cams
+        step = max(k_cams, (self._scratch_cams // k_cams) * k_cams) if self._scratch_cams >= k_cams else self._scratch_cams
+
+        if n_cams <= step:
+            err = self._fn(
+                self.v_pos.data_ptr(),
+                self.v_nrm.data_ptr(),
+                self.v_col.data_ptr(),
+                self.v_link.data_ptr(),
+                self.tris.data_ptr(),
+                self.probes_pos.data_ptr(),
+                self.probes_rgb.data_ptr(),
+                self.probes_rad.data_ptr(),
+                poses_buf.data_ptr(),
+                cam_ctg.data_ptr(),
+                self.cam_scratch.data_ptr(),
+                self.pv_scratch.data_ptr(),
+                self.tile_counts.data_ptr(),
+                self.tile_lists.data_ptr(),
+                out_buf.data_ptr(),
+                self.P,
+                self.S,
+                n_cams,
+                v_cnt,
+                t_cnt,
+                self.num_links,
+                self.W,
+                self.H,
+                float(self.cfg.fov_deg),
+                float(self.cfg.exposure_scale),
+                1 if self.cfg.contact_shadow else 0,
+                1 if rgbd else 0,
+                k_cams,
+                stream,
+            )
+            if err != 0:
+                raise RuntimeError(f"SpatialRT SplitSpace CUDA kernel failed with cudaError_t={err}")
+            return out_buf
 
         for s in range(0, n_cams, step):
             e = min(n_cams, s + step)
@@ -632,11 +682,25 @@ class GBufferSplitSpaceSensor:
             tiles_y = (self.H + TILE_SZ - 1) // TILE_SZ
             num_tiles = tiles_x * tiles_y
 
+            max_safe_grid_y = max(self.cams_per_world, (CUDA_MAX_GRID_Y // self.cams_per_world) * self.cams_per_world)
+            bytes_per_cam = max(1, num_tiles * MAX_TILE_TRIS * 4 + max(1, self.V) * 32 + num_tiles * 4 + 80)
+            try:
+                free_bytes, _ = torch.cuda.mem_get_info(self.dev)
+                out_bytes = self.max_envs * self.H * self.W * 8
+                budget_bytes = max(256 * 1024 * 1024, int((free_bytes - out_bytes) * 0.45))
+                vram_cap = max(self.cams_per_world, budget_bytes // bytes_per_cam)
+            except Exception:
+                vram_cap = 8192
+            target_cams = min(self.max_envs, vram_cap, max_safe_grid_y)
+            self._scratch_cams = min(
+                self.max_envs,
+                max(self.cams_per_world, (target_cams // self.cams_per_world) * self.cams_per_world),
+            )
             self.bg_indices = torch.zeros((self.max_envs,), dtype=torch.int32, device=self.dev)
-            self.cam_scratch = torch.empty((self.max_envs, 20), dtype=torch.float32, device=self.dev)
-            self.pv_scratch = torch.empty((self.max_envs, max(1, self.V), 8), dtype=torch.float32, device=self.dev)
-            self.tile_counts = torch.empty((self.max_envs * num_tiles,), dtype=torch.int32, device=self.dev)
-            self.tile_lists = torch.empty((self.max_envs * num_tiles * MAX_TILE_TRIS,), dtype=torch.int32, device=self.dev)
+            self.cam_scratch = torch.empty((self._scratch_cams, 20), dtype=torch.float32, device=self.dev)
+            self.pv_scratch = torch.empty((self._scratch_cams, max(1, self.V), 8), dtype=torch.float32, device=self.dev)
+            self.tile_counts = torch.empty((self._scratch_cams * num_tiles,), dtype=torch.int32, device=self.dev)
+            self.tile_lists = torch.empty((self._scratch_cams * num_tiles * MAX_TILE_TRIS,), dtype=torch.int32, device=self.dev)
             self.out_rgb_u8 = torch.empty((self.max_envs, self.H, self.W, 3), dtype=torch.uint8, device=self.dev)
             self.out_rgbd_f16 = torch.empty((self.max_envs, self.H, self.W, 4), dtype=torch.float16, device=self.dev)
 
@@ -651,37 +715,77 @@ class GBufferSplitSpaceSensor:
         assert n_cams <= self.max_envs
         bg_idx = bg_indices_gpu.contiguous() if bg_indices_gpu is not None else self.bg_indices[:n_cams]
         out_buf = self.out_rgbd_f16[:n_cams] if rgbd else self.out_rgb_u8[:n_cams]
+        poses_ctg = lh_poses_gpu.contiguous()
+        cam_ctg = cam_deg_gpu.contiguous()
         stream = torch.cuda.current_stream(self.dev).cuda_stream
-        err = self._fn(
-            self.v_pos.data_ptr(),
-            self.v_nrm.data_ptr(),
-            self.v_col.data_ptr(),
-            self.v_link.data_ptr(),
-            self.tris.data_ptr(),
-            self.bg_rgb.data_ptr(),
-            self.bg_depth.data_ptr(),
-            lh_poses_gpu.contiguous().data_ptr(),
-            cam_deg_gpu.contiguous().data_ptr(),
-            bg_idx.data_ptr(),
-            self.cam_scratch.data_ptr(),
-            self.pv_scratch.data_ptr(),
-            self.tile_counts.data_ptr(),
-            self.tile_lists.data_ptr(),
-            out_buf.data_ptr(),
-            n_cams,
-            self.V,
-            self.T,
-            self.num_links,
-            self.W,
-            self.H,
-            self.fov_deg,
-            self.exposure_scale,
-            1 if rgbd else 0,
-            self.cams_per_world,
-            stream,
-        )
-        if err != 0:
-            raise RuntimeError(f"SpatialRT GBuffer CUDA kernel failed with cudaError_t={err}")
+        k_cams = self.cams_per_world
+        step = max(k_cams, (self._scratch_cams // k_cams) * k_cams) if self._scratch_cams >= k_cams else self._scratch_cams
+        if n_cams <= step:
+            err = self._fn(
+                self.v_pos.data_ptr(),
+                self.v_nrm.data_ptr(),
+                self.v_col.data_ptr(),
+                self.v_link.data_ptr(),
+                self.tris.data_ptr(),
+                self.bg_rgb.data_ptr(),
+                self.bg_depth.data_ptr(),
+                poses_ctg.data_ptr(),
+                cam_ctg.data_ptr(),
+                bg_idx.data_ptr(),
+                self.cam_scratch.data_ptr(),
+                self.pv_scratch.data_ptr(),
+                self.tile_counts.data_ptr(),
+                self.tile_lists.data_ptr(),
+                out_buf.data_ptr(),
+                n_cams,
+                self.V,
+                self.T,
+                self.num_links,
+                self.W,
+                self.H,
+                self.fov_deg,
+                self.exposure_scale,
+                1 if rgbd else 0,
+                k_cams,
+                stream,
+            )
+            if err != 0:
+                raise RuntimeError(f"SpatialRT GBuffer CUDA kernel failed with cudaError_t={err}")
+            return out_buf
+        for s in range(0, n_cams, step):
+            e = min(n_cams, s + step)
+            chunk_n = e - s
+            poses_chunk = poses_ctg[s // k_cams : (e + k_cams - 1) // k_cams]
+            err = self._fn(
+                self.v_pos.data_ptr(),
+                self.v_nrm.data_ptr(),
+                self.v_col.data_ptr(),
+                self.v_link.data_ptr(),
+                self.tris.data_ptr(),
+                self.bg_rgb.data_ptr(),
+                self.bg_depth.data_ptr(),
+                poses_chunk.data_ptr(),
+                cam_ctg[s:e].data_ptr(),
+                bg_idx[s:e].data_ptr(),
+                self.cam_scratch.data_ptr(),
+                self.pv_scratch.data_ptr(),
+                self.tile_counts.data_ptr(),
+                self.tile_lists.data_ptr(),
+                out_buf[s:e].data_ptr(),
+                chunk_n,
+                self.V,
+                self.T,
+                self.num_links,
+                self.W,
+                self.H,
+                self.fov_deg,
+                self.exposure_scale,
+                1 if rgbd else 0,
+                k_cams,
+                stream,
+            )
+            if err != 0:
+                raise RuntimeError(f"SpatialRT GBuffer CUDA kernel failed with cudaError_t={err}")
         return out_buf
 
 

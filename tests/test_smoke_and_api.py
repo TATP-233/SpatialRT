@@ -20,6 +20,8 @@ class TestSpatialRTCoreCPU(unittest.TestCase):
         self.assertEqual(spatialrt.__version__, "0.1.0")
         self.assertIn("SplitSpaceSensor", spatialrt.__all__)
         self.assertIn("attach_spatialrt_to_robolab_env", spatialrt.__all__)
+        self.assertIn("strip_rtx_cameras_from_env_cfg", spatialrt.__all__)
+        self.assertIn("strip_hydra_cameras_from_env_cfg", spatialrt.__all__)
         self.assertIn("attach_spatialrt_to_mujoco", spatialrt.__all__)
 
     def test_scene_capsule_roundtrip_and_summary(self) -> None:
@@ -61,8 +63,13 @@ class TestSpatialRTCoreCPU(unittest.TestCase):
         self.assertTrue(h_file.exists())
         self.assertTrue(inl_file.exists())
         cu_text = cu_file.read_text(encoding="utf-8")
+        h_text = h_file.read_text(encoding="utf-8")
+        py_text = (repo_root / "spatialrt" / "ops" / "splitspace.py").read_text(encoding="utf-8")
         self.assertIn("spatialrt_cuda_render_lightfield_batch", cu_text)
         self.assertIn("spatialrt_cuda_render_gbuffer_batch", cu_text)
+        self.assertIn("#define SPATIALRT_MAX_TILE_TRIS 4096", h_text)
+        self.assertIn("MAX_TILE_TRIS = 4096", py_text)
+        self.assertIn("CUDA_MAX_GRID_Y = 65535", py_text)
 
 
 if __name__ == "__main__":

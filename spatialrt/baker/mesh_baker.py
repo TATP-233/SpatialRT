@@ -343,8 +343,7 @@ def bake_capsule_from_mesh_gpu(
         q_chunk = q_pts[s0 : s0 + 8192]
         min_d, idx = torch.cdist(q_chunk, surf_pts).min(dim=-1)
         dot_n = ((q_chunk - surf_pts[idx]) * surf_nrms[idx]).sum(dim=-1)
-        sgn = torch.where(dot_n < 0.0, -1.0, 1.0)
-        d_out[s0 : s0 + 8192] = sgn * min_d
+        d_out[s0 : s0 + 8192] = torch.where(dot_n < 0.0, -min_d, min_d)
     esdf_m = d_out.reshape(nx, ny, nz).cpu().numpy()
     esdf_bounds_m = np.array([bmin[0], bmax[0], bmin[1], bmax[1], bmin[2], bmax[2]], dtype=np.float32)
 
