@@ -8,13 +8,14 @@
 <p align="center"><b>无需图形管线、百万帧级的逼真具身交互引擎</b></p>
 
 <p align="center">
-📚&nbsp;<a href="docs/README.md">文档</a> &nbsp;&nbsp; 🚀&nbsp;<a href="docs/quickstart.md">快速上手</a> &nbsp;&nbsp; 🧩&nbsp;<a href="docs/adapters.md">仿真器适配</a> &nbsp;&nbsp; 🧪&nbsp;<a href="examples/README.md">示例</a> &nbsp;&nbsp; 🌍&nbsp;<a href="README.md">English</a>
+🌐&nbsp;<a href="https://spatialrt.com">网站</a> &nbsp;&nbsp; 📄&nbsp;<a href="https://arxiv.org/abs/2612.14607">论文</a> &nbsp;&nbsp; 📚&nbsp;<a href="docs/README.md">文档</a> &nbsp;&nbsp; 🚀&nbsp;<a href="docs/quickstart.md">快速上手</a> &nbsp;&nbsp; 🧩&nbsp;<a href="docs/adapters.md">仿真器适配</a> &nbsp;&nbsp; 🧪&nbsp;<a href="examples/README.md">示例</a> &nbsp;&nbsp; 🌍&nbsp;<a href="README.md">English</a>
 </p>
 
 ## 🔥 最新动态
 
-- [2026/12] 🎉 **首个版本 v0.1.0 发布：** 纯 CUDA 的 SplitSpace 算子、场景胶囊烘焙器、3D-ESDF 工具，以及 Isaac Lab、RoboLab、MuJoCo、AirSim、OpenFlyV2 和 Unreal Engine 5.8.2 的适配器。
-- [2026/12] 📄 **论文即将公开：** *SpatialRT: Over 200x Acceleration for Photorealistic Embodied Simulation*。
+- [2026/12] 📄 **论文已上线 arXiv：** [*SpatialRT: Over 200x Acceleration for Photorealistic Embodied Simulation*](https://arxiv.org/abs/2612.14607)。
+- [2026/12] 🌐 **项目网站：** [spatialrt.com](https://spatialrt.com)，含文档和技术博客。
+- [2026/12] 🎉 **SpatialRT 开源，首个版本 v0.1.0：** 纯 CUDA 的 SplitSpace 算子、场景胶囊烘焙器、3D-ESDF 工具，以及 Isaac Lab、RoboLab、MuJoCo、AirSim、OpenFlyV2 和 Unreal Engine 5.8.2 的适配器。
 - [2026/12] ⚡ 静态场景现在一次 kernel 启动就能渲染最多 65,535 个环境，不用把批次切开。
 
 ## 💡 概述
@@ -93,7 +94,8 @@ attach_spatialrt_to_robolab_env(env.unwrapped, cams, width=128, height=128)  # 2
 ```bibtex
 @article{qin2026spatialrt,
   title   = {SpatialRT: Over 200x Acceleration for Photorealistic Embodied Simulation},
-  author  = {Qin, Xukun and Zhang, Pingrui and Wang, Haotian and Gao, Xianqiang and You, Zhongrui and Liu, Junli and Wang, Zhigang and Wang, Dong and Zhao, Bin},
+  author  = {Qin, Xukun and Zhang, Pingrui and Wang, Haotian and Gao, Xianqiang and You, Zhongrui and Liu, Junli and Qu, Delin and Bao, Jiacheng and Yang, Haoran and Wang, Dong and Wang, Zhigang and Zhao, Bin},
+  journal = {arXiv preprint arXiv:2612.14607},
   year    = {2026}
 }
 ```

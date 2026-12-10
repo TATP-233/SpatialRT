@@ -8,13 +8,14 @@
 <p align="center"><b>Photorealistic embodied interaction at a million FPS, without a graphics pipeline</b></p>
 
 <p align="center">
-📚&nbsp;<a href="docs/README.md">Documentation</a> &nbsp;&nbsp; 🚀&nbsp;<a href="docs/quickstart.md">Quickstart</a> &nbsp;&nbsp; 🧩&nbsp;<a href="docs/adapters.md">Simulator Adapters</a> &nbsp;&nbsp; 🧪&nbsp;<a href="examples/README.md">Examples</a> &nbsp;&nbsp; 🌏&nbsp;<a href="README_zh.md">简体中文</a>
+🌐&nbsp;<a href="https://spatialrt.com">Website</a> &nbsp;&nbsp; 📄&nbsp;<a href="https://arxiv.org/abs/2612.14607">Paper</a> &nbsp;&nbsp; 📚&nbsp;<a href="docs/README.md">Documentation</a> &nbsp;&nbsp; 🚀&nbsp;<a href="docs/quickstart.md">Quickstart</a> &nbsp;&nbsp; 🧩&nbsp;<a href="docs/adapters.md">Simulator Adapters</a> &nbsp;&nbsp; 🧪&nbsp;<a href="examples/README.md">Examples</a> &nbsp;&nbsp; 🌏&nbsp;<a href="README_zh.md">简体中文</a>
 </p>
 
 ## 🔥 Latest news
 
-- [2026/12] 🎉 **First release, v0.1.0:** the pure-CUDA SplitSpace operator, Scene Capsule bakers, 3D-ESDF tools and adapters for Isaac Lab, RoboLab, MuJoCo, AirSim, OpenFlyV2 and Unreal Engine 5.8.2.
-- [2026/12] 📄 **Paper coming soon:** *SpatialRT: Over 200x Acceleration for Photorealistic Embodied Simulation*.
+- [2026/12] 📄 **Paper on arXiv:** [*SpatialRT: Over 200x Acceleration for Photorealistic Embodied Simulation*](https://arxiv.org/abs/2612.14607).
+- [2026/12] 🌐 **Project website:** [spatialrt.com](https://spatialrt.com), with the docs and a technical blog.
+- [2026/12] 🎉 **SpatialRT is open source, first release v0.1.0:** the pure-CUDA SplitSpace operator, Scene Capsule bakers, 3D-ESDF tools and adapters for Isaac Lab, RoboLab, MuJoCo, AirSim, OpenFlyV2 and Unreal Engine 5.8.2.
 - [2026/12] ⚡ Static scenes now render up to 65,535 environments in a single kernel launch, without slicing the batch.
 
 ## 💡 Overview
@@ -93,7 +94,8 @@ If SpatialRT helps your research, please cite:
 ```bibtex
 @article{qin2026spatialrt,
   title   = {SpatialRT: Over 200x Acceleration for Photorealistic Embodied Simulation},
-  author  = {Qin, Xukun and Zhang, Pingrui and Wang, Haotian and Gao, Xianqiang and You, Zhongrui and Liu, Junli and Wang, Zhigang and Wang, Dong and Zhao, Bin},
+  author  = {Qin, Xukun and Zhang, Pingrui and Wang, Haotian and Gao, Xianqiang and You, Zhongrui and Liu, Junli and Qu, Delin and Bao, Jiacheng and Yang, Haoran and Wang, Dong and Wang, Zhigang and Zhao, Bin},
+  journal = {arXiv preprint arXiv:2612.14607},
   year    = {2026}
 }
 ```
