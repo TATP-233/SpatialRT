@@ -8,11 +8,12 @@
 <p align="center"><b>Photorealistic embodied interaction at a million FPS, without a graphics pipeline</b></p>
 
 <p align="center">
-🌐&nbsp;<a href="https://spatialrt.com">Website</a> &nbsp;&nbsp; 📄&nbsp;<a href="https://arxiv.org/abs/2612.14607">Paper</a> &nbsp;&nbsp; 📚&nbsp;<a href="docs/README.md">Documentation</a> &nbsp;&nbsp; 🚀&nbsp;<a href="docs/quickstart.md">Quickstart</a> &nbsp;&nbsp; 🧩&nbsp;<a href="docs/adapters.md">Simulator Adapters</a> &nbsp;&nbsp; 🧪&nbsp;<a href="examples/README.md">Examples</a> &nbsp;&nbsp; 🌏&nbsp;<a href="README_zh.md">简体中文</a>
+🌐&nbsp;<a href="https://spatialrt.com">Website</a> &nbsp;&nbsp; 📄&nbsp;<a href="https://arxiv.org/abs/2612.14607">Paper</a> &nbsp;&nbsp; 🤗&nbsp;<a href="https://huggingface.co/papers/2612.14607">Hugging Face</a> &nbsp;&nbsp; 📚&nbsp;<a href="docs/README.md">Documentation</a> &nbsp;&nbsp; 🚀&nbsp;<a href="docs/quickstart.md">Quickstart</a> &nbsp;&nbsp; 🧩&nbsp;<a href="docs/adapters.md">Simulator Adapters</a> &nbsp;&nbsp; 🧪&nbsp;<a href="examples/README.md">Examples</a> &nbsp;&nbsp; 🌏&nbsp;<a href="README_zh.md">简体中文</a>
 </p>
 
 ## 🔥 Latest news
 
+- [2026/12] 🤗 **Paper page on Hugging Face:** [huggingface.co/papers/2612.14607](https://huggingface.co/papers/2612.14607).
 - [2026/12] 📄 **Paper on arXiv:** [*SpatialRT: Over 200x Acceleration for Photorealistic Embodied Simulation*](https://arxiv.org/abs/2612.14607).
 - [2026/12] 🌐 **Project website:** [https://www.spatialrt.com/](https://www.spatialrt.com/), with the docs and a technical blog.
 - [2026/12] 🎉 **SpatialRT is open source, first release v0.1.0:** the pure-CUDA SplitSpace operator, Scene Capsule bakers, 3D-ESDF tools and adapters for Isaac Lab, RoboLab, MuJoCo, AirSim, OpenFlyV2 and Unreal Engine 5.8.2.

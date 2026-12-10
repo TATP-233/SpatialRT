@@ -8,11 +8,12 @@
 <p align="center"><b>无需图形管线、百万帧级的逼真具身交互引擎</b></p>
 
 <p align="center">
-🌐&nbsp;<a href="https://spatialrt.com">网站</a> &nbsp;&nbsp; 📄&nbsp;<a href="https://arxiv.org/abs/2612.14607">论文</a> &nbsp;&nbsp; 📚&nbsp;<a href="docs/README.md">文档</a> &nbsp;&nbsp; 🚀&nbsp;<a href="docs/quickstart.md">快速上手</a> &nbsp;&nbsp; 🧩&nbsp;<a href="docs/adapters.md">仿真器适配</a> &nbsp;&nbsp; 🧪&nbsp;<a href="examples/README.md">示例</a> &nbsp;&nbsp; 🌍&nbsp;<a href="README.md">English</a>
+🌐&nbsp;<a href="https://spatialrt.com">网站</a> &nbsp;&nbsp; 📄&nbsp;<a href="https://arxiv.org/abs/2612.14607">论文</a> &nbsp;&nbsp; 🤗&nbsp;<a href="https://huggingface.co/papers/2612.14607">Hugging Face</a> &nbsp;&nbsp; 📚&nbsp;<a href="docs/README.md">文档</a> &nbsp;&nbsp; 🚀&nbsp;<a href="docs/quickstart.md">快速上手</a> &nbsp;&nbsp; 🧩&nbsp;<a href="docs/adapters.md">仿真器适配</a> &nbsp;&nbsp; 🧪&nbsp;<a href="examples/README.md">示例</a> &nbsp;&nbsp; 🌍&nbsp;<a href="README.md">English</a>
 </p>
 
 ## 🔥 最新动态
 
+- [2026/12] 🤗 **Hugging Face 论文页：** [huggingface.co/papers/2612.14607](https://huggingface.co/papers/2612.14607)。
 - [2026/12] 📄 **论文已上线 arXiv：** [*SpatialRT: Over 200x Acceleration for Photorealistic Embodied Simulation*](https://arxiv.org/abs/2612.14607)。
 - [2026/12] 🌐 **项目网站：** [https://www.spatialrt.com/](https://www.spatialrt.com/)，含文档和技术博客。
 - [2026/12] 🎉 **SpatialRT 开源，首个版本 v0.1.0：** 纯 CUDA 的 SplitSpace 算子、场景胶囊烘焙器、3D-ESDF 工具，以及 Isaac Lab、RoboLab、MuJoCo、AirSim、OpenFlyV2 和 Unreal Engine 5.8.2 的适配器。
