@@ -14,7 +14,7 @@
 ## 🔥 Latest news
 
 - [2026/12] 📄 **Paper on arXiv:** [*SpatialRT: Over 200x Acceleration for Photorealistic Embodied Simulation*](https://arxiv.org/abs/2612.14607).
-- [2026/12] 🌐 **Project website:** [https://spatialrt.com](https://spatialrt.com), with the docs and a technical blog.
+- [2026/12] 🌐 **Project website:** [https://www.spatialrt.com/](https://www.spatialrt.com/), with the docs and a technical blog.
 - [2026/12] 🎉 **SpatialRT is open source, first release v0.1.0:** the pure-CUDA SplitSpace operator, Scene Capsule bakers, 3D-ESDF tools and adapters for Isaac Lab, RoboLab, MuJoCo, AirSim, OpenFlyV2 and Unreal Engine 5.8.2.
 - [2026/12] ⚡ Static scenes now render up to 65,535 environments in a single kernel launch, without slicing the batch.
 

@@ -14,7 +14,7 @@
 ## 🔥 最新动态
 
 - [2026/12] 📄 **论文已上线 arXiv：** [*SpatialRT: Over 200x Acceleration for Photorealistic Embodied Simulation*](https://arxiv.org/abs/2612.14607)。
-- [2026/12] 🌐 **项目网站：** [https://spatialrt.com](https://spatialrt.com)，含文档和技术博客。
+- [2026/12] 🌐 **项目网站：** [https://www.spatialrt.com/](https://www.spatialrt.com/)，含文档和技术博客。
 - [2026/12] 🎉 **SpatialRT 开源，首个版本 v0.1.0：** 纯 CUDA 的 SplitSpace 算子、场景胶囊烘焙器、3D-ESDF 工具，以及 Isaac Lab、RoboLab、MuJoCo、AirSim、OpenFlyV2 和 Unreal Engine 5.8.2 的适配器。
 - [2026/12] ⚡ 静态场景现在一次 kernel 启动就能渲染最多 65,535 个环境，不用把批次切开。
 
