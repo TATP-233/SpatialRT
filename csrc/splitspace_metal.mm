@@ -12,6 +12,7 @@
 #include <algorithm>
 #include <cstring>
 #include <string>
+#include <unistd.h>
 
 static constexpr uint kTileSize = 16;
 
@@ -24,11 +25,38 @@ static constexpr uint kTileSize = 16;
     id<MTLComputePipelineState> _binTriangles;
     id<MTLComputePipelineState> _rasterGBuffer;
     id<MTLComputePipelineState> _rasterLightfield;
+    id<MTLComputePipelineState> _selectLightfieldProbes;
+    id<MTLComputePipelineState> _rasterStaticLightfield;
+    id<MTLBuffer> _staticProbesPos;
+    id<MTLBuffer> _staticProbesRGB;
+    id<MTLBuffer> _staticProbesRad;
+    id<MTLBuffer> _staticCamDeg;
+    id<MTLBuffer> _staticBgIndices;
+    id<MTLBuffer> _staticCams;
+    id<MTLBuffer> _staticProbeSets;
+    id<MTLBuffer> _staticOutput;
+    const void* _staticProbesPosSource;
+    const void* _staticProbesRGBSource;
+    const void* _staticProbesRadSource;
+    const void* _staticOutputSource;
+    int _staticP, _staticS, _staticN, _staticW, _staticH, _staticMode;
     NSString* _deviceName;
     std::string _lastError;
     double _lastGpuTimeMs;
 }
 - (BOOL)initialize:(const char*)shaderPath;
+- (int)renderStaticLightfield:(const float*)probes_pos_cm
+                    probesRGB:(const uint8_t*)probes_rgb
+                    probesRad:(const float*)probes_rad_cm
+                      camDeg:(const float*)cam_deg
+                         out:(void*)out_frames
+                           P:(int)P
+                           S:(int)S
+                       nCams:(int)N_cams
+                           W:(int)W
+                           H:(int)H
+                         fov:(float)fov_deg
+                        mode:(int)mode;
 - (int)renderLightfield:(const float*)v_pos
                    vNrm:(const float*)v_nrm
                    vCol:(const float*)v_col
@@ -125,6 +153,8 @@ static constexpr uint kTileSize = 16;
             {@"spatialrt_bin_triangles", &_binTriangles},
             {@"spatialrt_raster_gbuffer_tiles", &_rasterGBuffer},
             {@"spatialrt_raster_lightfield_tiles", &_rasterLightfield},
+            {@"spatialrt_select_lightfield_probes", &_selectLightfieldProbes},
+            {@"spatialrt_raster_static_lightfield", &_rasterStaticLightfield},
         };
         for (const auto& desc : descs) {
             id<MTLFunction> function = [library newFunctionWithName:desc.name];
@@ -168,7 +198,9 @@ static constexpr uint kTileSize = 16;
         _lastGpuTimeMs = (command.GPUEndTime - command.GPUStartTime) * 1000.0;
     }
     // GPU timestamps describe rendering only; the CPU readback below is excluded.
-    std::memcpy(destination, output.contents, bytes);
+    if (destination != output.contents) {
+        std::memcpy(destination, output.contents, bytes);
+    }
     return 0;
 }
 
@@ -239,6 +271,108 @@ static constexpr uint kTileSize = 16;
     }
 }
 
+- (int)renderStaticLightfield:(const float*)probes_pos_cm
+                    probesRGB:(const uint8_t*)probes_rgb
+                    probesRad:(const float*)probes_rad_cm
+                      camDeg:(const float*)cam_deg
+                         out:(void*)out_frames
+                           P:(int)P
+                           S:(int)S
+                       nCams:(int)N_cams
+                           W:(int)W
+                           H:(int)H
+                         fov:(float)fov_deg
+                        mode:(int)mode {
+    @autoreleasepool {
+        if (!_rasterStaticLightfield || N_cams <= 0 || P <= 0 || S <= 0 || W <= 0 || H <= 0 || !out_frames) {
+            _lastError = "Invalid static lightfield render arguments or uninitialized renderer.";
+            return 1;
+        }
+        const size_t out_bytes = mode == 0 ? size_t(N_cams) * H * W * 3 : size_t(N_cams) * H * W * 4 * sizeof(uint16_t);
+        const bool reuse = _staticOutput && _staticProbesPosSource == probes_pos_cm &&
+            _staticProbesRGBSource == probes_rgb && _staticProbesRadSource == probes_rad_cm &&
+            _staticOutputSource == out_frames && _staticP == P && _staticS == S && _staticN == N_cams &&
+            _staticW == W && _staticH == H && _staticMode == mode;
+        if (!reuse) {
+            _staticProbesPos = [self inputBuffer:probes_pos_cm length:size_t(P) * 3 * sizeof(float)];
+            _staticProbesRGB = [self inputBuffer:probes_rgb length:size_t(P) * 6 * S * S * 3];
+            _staticProbesRad = [self inputBuffer:probes_rad_cm length:size_t(P) * 6 * S * S * sizeof(float)];
+            _staticCamDeg = [_device newBufferWithLength:size_t(N_cams) * 6 * sizeof(float) options:MTLResourceStorageModeShared];
+            _staticBgIndices = [_device newBufferWithLength:size_t(N_cams) * sizeof(int) options:MTLResourceStorageModeShared];
+            std::memset(_staticBgIndices.contents, 0, _staticBgIndices.length);
+            _staticCams = [_device newBufferWithLength:size_t(N_cams) * 80 options:MTLResourceStorageModeShared];
+            // Three int indices + kcount, three weights + padding, and three aligned float3 positions.
+            _staticProbeSets = [_device newBufferWithLength:size_t(N_cams) * 80 options:MTLResourceStorageModeShared];
+            const size_t page_bytes = (size_t)getpagesize();
+            const size_t allocation_bytes = (out_bytes + page_bytes - 1) / page_bytes * page_bytes;
+            _staticOutput = nil;
+            if (((uintptr_t)out_frames % page_bytes) == 0) {
+                _staticOutput = [_device newBufferWithBytesNoCopy:out_frames length:allocation_bytes
+                    options:MTLResourceStorageModeShared deallocator:nil];
+            }
+            if (!_staticOutput) {
+                _staticOutput = [_device newBufferWithLength:out_bytes options:MTLResourceStorageModeShared];
+            }
+            _staticProbesPosSource = probes_pos_cm;
+            _staticProbesRGBSource = probes_rgb;
+            _staticProbesRadSource = probes_rad_cm;
+            _staticOutputSource = out_frames;
+            _staticP = P; _staticS = S; _staticN = N_cams;
+            _staticW = W; _staticH = H; _staticMode = mode;
+        }
+        std::memcpy(_staticCamDeg.contents, cam_deg, size_t(N_cams) * 6 * sizeof(float));
+        id<MTLBuffer> bProbesPos = _staticProbesPos;
+        id<MTLBuffer> bProbesRGB = _staticProbesRGB;
+        id<MTLBuffer> bProbesRad = _staticProbesRad;
+        id<MTLBuffer> bCamDeg = _staticCamDeg;
+        id<MTLBuffer> bBgIndices = _staticBgIndices;
+        id<MTLBuffer> bCams = _staticCams;
+        id<MTLBuffer> bProbeSets = _staticProbeSets;
+        id<MTLBuffer> bOutput = _staticOutput;
+
+        id<MTLCommandBuffer> command = [_queue commandBuffer];
+        id<MTLComputeCommandEncoder> encoder = [command computeCommandEncoder];
+        const int k_cams = 1;
+        [encoder setComputePipelineState:_buildCameras];
+        [self setBuffer:bCamDeg at:0 encoder:encoder];
+        [self setBuffer:bBgIndices at:1 encoder:encoder];
+        [self setBuffer:bCams at:2 encoder:encoder];
+        [encoder setBytes:&N_cams length:sizeof(N_cams) atIndex:3];
+        [encoder setBytes:&W length:sizeof(W) atIndex:4];
+        [encoder setBytes:&fov_deg length:sizeof(fov_deg) atIndex:5];
+        [encoder setBytes:&k_cams length:sizeof(k_cams) atIndex:6];
+        [encoder dispatchThreads:MTLSizeMake(N_cams, 1, 1) threadsPerThreadgroup:MTLSizeMake(128, 1, 1)];
+
+        [encoder setComputePipelineState:_selectLightfieldProbes];
+        [self setBuffer:bProbesPos at:0 encoder:encoder];
+        [self setBuffer:bProbesRad at:1 encoder:encoder];
+        [self setBuffer:bCams at:2 encoder:encoder];
+        [self setBuffer:bProbeSets at:3 encoder:encoder];
+        [encoder setBytes:&P length:sizeof(P) atIndex:4];
+        [encoder setBytes:&S length:sizeof(S) atIndex:5];
+        [encoder setBytes:&N_cams length:sizeof(N_cams) atIndex:6];
+        [encoder dispatchThreads:MTLSizeMake(N_cams, 1, 1) threadsPerThreadgroup:MTLSizeMake(128, 1, 1)];
+
+        [encoder setComputePipelineState:_rasterStaticLightfield];
+        [self setBuffer:bProbesPos at:0 encoder:encoder];
+        [self setBuffer:bProbesRGB at:1 encoder:encoder];
+        [self setBuffer:bProbesRad at:2 encoder:encoder];
+        [self setBuffer:bCams at:3 encoder:encoder];
+        [self setBuffer:bProbeSets at:4 encoder:encoder];
+        [self setBuffer:bOutput at:5 encoder:encoder];
+        [self setBuffer:bOutput at:6 encoder:encoder];
+        [encoder setBytes:&S length:sizeof(S) atIndex:7];
+        [encoder setBytes:&N_cams length:sizeof(N_cams) atIndex:8];
+        [encoder setBytes:&W length:sizeof(W) atIndex:9];
+        [encoder setBytes:&H length:sizeof(H) atIndex:10];
+        [encoder setBytes:&mode length:sizeof(mode) atIndex:11];
+        [encoder dispatchThreads:MTLSizeMake(W, H, N_cams)
+                threadsPerThreadgroup:MTLSizeMake(kTileSize, kTileSize, 1)];
+        [encoder endEncoding];
+        return [self finishCommand:command output:bOutput destination:out_frames bytes:out_bytes];
+    }
+}
+
 - (int)renderLightfield:(const float*)v_pos
                    vNrm:(const float*)v_nrm
                    vCol:(const float*)v_col
@@ -267,6 +401,10 @@ static constexpr uint kTileSize = 16;
         if (!_rasterLightfield || N_cams <= 0 || P <= 0 || S <= 0 || W <= 0 || H <= 0 || !out_frames) {
             _lastError = "Invalid lightfield render arguments or uninitialized renderer.";
             return 1;
+        }
+        if (V == 0 && T == 0 && L < 2) {
+            return [self renderStaticLightfield:probes_pos_cm probesRGB:probes_rgb probesRad:probes_rad_cm
+                camDeg:cam_deg out:out_frames P:P S:S nCams:N_cams W:W H:H fov:fov_deg mode:mode];
         }
         const int tiles_x = (W + kTileSize - 1) / kTileSize;
         const int tiles_y = (H + kTileSize - 1) / kTileSize;
