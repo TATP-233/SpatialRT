@@ -19,6 +19,24 @@ from .geometry import DynamicMeshRegistry
 from .transforms import quat_mul_wxyz, quat_rotate_wxyz
 
 
+class _CudaRgbTexture:
+    def __init__(self, lib: ctypes.CDLL, handle: int, rgba: torch.Tensor) -> None:
+        self.lib = lib
+        self.handle = handle
+        self.rgba = rgba
+
+    def close(self) -> None:
+        if self.handle:
+            self.lib.spatialrt_cuda_destroy_rgb_texture(self.handle)
+            self.handle = 0
+
+    def __del__(self) -> None:
+        try:
+            self.close()
+        except Exception:
+            pass
+
+
 class SplitSpaceSensor:
     """High-throughput CUDA SplitSpace RGB-D sensor with multi-agent occlusion."""
 
@@ -54,11 +72,19 @@ class SplitSpaceSensor:
         self.lib = ctypes.CDLL(str(lib_path))
         self._fn = self.lib.spatialrt_cuda_render_lightfield_batch
         self._fn.argtypes = (
-            [ctypes.c_void_p] * 15
+            [ctypes.c_void_p] * 8
+            + [ctypes.c_uint64]
+            + [ctypes.c_void_p] * 7
             + [ctypes.c_int] * 8
             + [ctypes.c_float, ctypes.c_float, ctypes.c_int, ctypes.c_int, ctypes.c_int, ctypes.c_void_p]
         )
         self._fn.restype = ctypes.c_int
+        self.lib.spatialrt_cuda_create_rgb_texture.argtypes = [
+            ctypes.c_void_p, ctypes.c_int, ctypes.c_int, ctypes.c_int, ctypes.POINTER(ctypes.c_uint64)
+        ]
+        self.lib.spatialrt_cuda_create_rgb_texture.restype = ctypes.c_int
+        self.lib.spatialrt_cuda_destroy_rgb_texture.argtypes = [ctypes.c_uint64]
+        self.lib.spatialrt_cuda_destroy_rgb_texture.restype = ctypes.c_int
 
         self._has_user_dyn = dynamic_meshes is not None and dynamic_meshes.num_links > 0
         reg = dynamic_meshes if self._has_user_dyn else DynamicMeshRegistry()
@@ -116,6 +142,19 @@ class SplitSpaceSensor:
 
             self.P = int(self.probes_pos.shape[0])
             self.S = int(self.probes_rgb.shape[2])
+            owner = shared_scene_tensors.get("rgb_texture_owner") if shared_scene_tensors is not None else None
+            if owner is None:
+                rgba = torch.empty((*self.probes_rgb.shape[:-1], 4), dtype=torch.uint8, device=self.dev)
+                rgba[..., :3] = self.probes_rgb
+                rgba[..., 3] = 255
+                handle = ctypes.c_uint64()
+                error = self.lib.spatialrt_cuda_create_rgb_texture(
+                    rgba.data_ptr(), self.S, self.P * 6 * self.S, self.S * 4, ctypes.byref(handle)
+                )
+                if error == 0:
+                    owner = _CudaRgbTexture(self.lib, handle.value, rgba)
+            self._rgb_texture_owner = owner
+            self._rgb_texture = owner.handle if owner is not None else 0
 
             self._offset_pos = torch.tensor(cfg.offset_pos, dtype=torch.float32, device=self.dev).view(1, 3)
             oq = torch.tensor(cfg.offset_quat_wxyz, dtype=torch.float32, device=self.dev)
@@ -200,6 +239,7 @@ class SplitSpaceSensor:
             "probes_pos": self.probes_pos,
             "probes_rgb": self.probes_rgb,
             "probes_rad": self.probes_rad,
+            "rgb_texture_owner": self._rgb_texture_owner,
             "esdf_collider": self.esdf_collider,
             "v_pos": self.v_pos,
             "v_nrm": self.v_nrm,
@@ -306,7 +346,7 @@ class SplitSpaceSensor:
             err = self._fn(
                 self.v_pos.data_ptr(), self.v_nrm.data_ptr(), self.v_col.data_ptr(),
                 self.v_link.data_ptr(), self.tris.data_ptr(), self.probes_pos.data_ptr(),
-                self.probes_rgb.data_ptr(), self.probes_rad.data_ptr(), poses_buf.data_ptr(),
+                self.probes_rgb.data_ptr(), self.probes_rad.data_ptr(), self._rgb_texture, poses_buf.data_ptr(),
                 cam_ctg.data_ptr(), self.cam_scratch.data_ptr(), self.pv_scratch.data_ptr(),
                 self.tile_counts.data_ptr(), self.tile_lists.data_ptr(), out_buf.data_ptr(),
                 self.P, self.S, n_cams, v_cnt, t_cnt, self.num_links, self.W, self.H,
@@ -324,7 +364,7 @@ class SplitSpaceSensor:
             err = self._fn(
                 self.v_pos.data_ptr(), self.v_nrm.data_ptr(), self.v_col.data_ptr(),
                 self.v_link.data_ptr(), self.tris.data_ptr(), self.probes_pos.data_ptr(),
-                self.probes_rgb.data_ptr(), self.probes_rad.data_ptr(), poses_chunk.data_ptr(),
+                self.probes_rgb.data_ptr(), self.probes_rad.data_ptr(), self._rgb_texture, poses_chunk.data_ptr(),
                 cam_ctg[s:e].data_ptr(), self.cam_scratch.data_ptr(), self.pv_scratch.data_ptr(),
                 self.tile_counts.data_ptr(), self.tile_lists.data_ptr(), out_buf[s:e].data_ptr(),
                 self.P, self.S, chunk_n, v_cnt, t_cnt, self.num_links, self.W, self.H,
