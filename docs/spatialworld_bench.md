@@ -9,13 +9,13 @@ Alongside the pure-CUDA `SplitSpace` runtime engine, SpatialRT introduces a stan
 **SpatialWorld** organizes continuous metric indoor-to-outdoor environments under a unified coordinate frame:
 - **17,288** physics-ready furnished building interiors connected seamlessly to arterial city blocks and aerial urban canyons;
 - **2.07M** interactive rigid and articulated objects (`doors`, `drawers`, `chairs`, `tables`, `YCB manipulation items`, `street barricades`) with watertight collision hulls and PBR materials;
-- Exported as lightweight **Scene Capsules** (`6–95 MiB` per local zone) for non-RTX GPU cluster training, paired with optional live headless **UE 5.8.2** verification maps.
+- Exported as lightweight **Scene Capsules** (`6–95 MiB` per local zone) for non-RTX GPU cluster training.
 
 ---
 
 ## 2. `WorldMutator`: Counterfactual Spatial Intervention & Deterministic Rollback
 
-`spatialrt.WorldMutator` exposes a 4-primitive runtime intervention API with **84.5 ms** median live engine latency (and sub-millisecond pure-GPU capsule registry updates):
+`spatialrt.WorldMutator` exposes a 4-primitive runtime intervention API with sub-millisecond pure-GPU capsule registry updates:
 
 ```python
 from spatialrt import DynamicMeshRegistry, WorldMutator
@@ -54,4 +54,3 @@ For counterfactual robustness audits, any canonical episode can be paired on-the
 ### Primary Metrics
 - **Nominal SR / SPL**: Success Rate and Success weighted by Path Length in the unmodified scene.
 - **Post-Mutation SR / SPL ($\text{SR}_{\text{mut}}$)**: Success Rate when `WorldMutator` injects a physical obstruction or topological change along the nominal trajectory after `rollback()`.
-- ** Sim-to-Engine Parity Gap ($|\Delta \text{SR}|$)**: Absolute success-rate discrepancy between pure-CUDA `SplitSpace` evaluation and closed-loop live `Unreal Engine 5.8.2` (`Nanite + Lumen + Chaos`) execution.

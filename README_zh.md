@@ -16,7 +16,7 @@
 - [2026/12] 🤗 **Hugging Face 论文页：** [huggingface.co/papers/2612.14607](https://huggingface.co/papers/2612.14607)。
 - [2026/12] 📄 **论文已上线 arXiv：** [*SpatialRT: Over 200x Acceleration for Photorealistic Embodied Simulation*](https://arxiv.org/abs/2612.14607)。
 - [2026/12] 🌐 **项目网站：** [https://www.spatialrt.com/](https://www.spatialrt.com/)，含文档和技术博客。
-- [2026/12] 🎉 **SpatialRT 开源，首个版本 v0.1.0：** 纯 CUDA 的 SplitSpace 算子、场景胶囊烘焙器、3D-ESDF 工具，以及 Isaac Lab、RoboLab、MuJoCo、AirSim、OpenFlyV2 和 Unreal Engine 5.8.2 的适配器。
+- [2026/12] 🎉 **SpatialRT 开源，首个版本 v0.1.0：** 纯 CUDA 的 SplitSpace 算子、场景胶囊烘焙器和 3D-ESDF 工具。
 - [2026/12] ⚡ 静态场景现在一次 kernel 启动就能渲染最多 65,535 个环境，不用把批次切开。
 
 ## 💡 概述
@@ -30,7 +30,7 @@ SpatialRT 把成千上万个并行世界的物理状态直接变成逼真的 RGB
 - ⚙️ **没有图形管线。** 纯 CUDA C++，没有 RT Core 的数据中心卡和 RTX 卡都能跑（NVIDIA，`sm_80` 及以上）。
 - 🌍 **一个场景，所有世界共用。** 只读的场景胶囊烘焙只要 2 到 6 秒，整张卡上所有环境共享。
 - 📈 **规模。** 单卡最高 65,535 个并发世界（单张 A800 支持 40,960 个 256×256 关节机器人并发世界；单张 RTX 4090 峰值超 100 万 FPS）；48 张 A800 合计 89.3 万 FPS，弱扩展效率 97.4%。
-- 🔌 **两行接入。** 把 Isaac Lab 或 RoboLab 任务里的 RTX 相机换成 SplitSpace，FP16 RGB-D 一直留在显存里。
+- 🔌 **张量进，RGB-D 出。** 任何物理引擎的相机位姿和连杆位姿都以张量喂入，FP16 RGB-D 一直留在显存里。
 - 🤖 **多智能体。** 每个世界 K 个智能体互相可见，N 个世界一批算完。
 - 🧭 **空间工具。** Exact-EDT 3D-ESDF 净空查询与扫掠射线碰撞；`WorldMutator` 能加障碍、关门、挪家具，再确定性地回滚。
 
@@ -38,11 +38,7 @@ SpatialRT 把成千上万个并行世界的物理状态直接变成逼真的 RGB
 
 | 仿真器 | 入口 |
 | :--- | :--- |
-| 🦾 NVIDIA Isaac Lab 2.2 / 2.3（PhysX）、3.0（Newton / Warp）、NVlabs RoboLab | `attach_spatialrt_to_robolab_env` |
-| 🦿 MuJoCo / MJX | `attach_spatialrt_to_mujoco` |
-| 🚁 AirSim 四旋翼 | `AirSimBatchedQuadrotorEnv` |
-| 🛩️ OpenFlyV2（AeroBrain-1B） | `OpenFlyV2SplitSpaceAdapter` |
-| 🎮 Unreal Engine 5.8.2（烘焙场景胶囊、实时引擎零样本评测） | `bake_capsule_from_ue5`、`SpatialRTUEDaemon` |
+| 🦿 MuJoCo / MJX（演示） | [`examples/mujoco_demo.py`](examples/mujoco_demo.py) |
 | 🧱 其他任何能以张量给出连杆位姿的物理引擎 | `SplitSpaceSensor` |
 
 各自的参数和启动选项见[仿真器适配](docs/adapters.md)。
@@ -60,16 +56,24 @@ spatialrt smoke-test --num-envs 1024  # 烘焙示例场景，渲染 1,024 个世
 
 CUDA kernel 在第一次调用时按你的 GPU 自动编译。集群节点没有 `nvcc`、要用 Docker 或 CMake 构建，见[安装](docs/installation.md)。
 
-## 🔌 两行接入现有任务
+## 🔌 一行接入现有 MuJoCo 任务
 
-只加 `--headless` 启动 Isaac Lab 或 RoboLab 任务（不要加 `--enable_cameras`），然后：
+`attach_spatialrt_to_mujoco`（演示专用桥接，位于 [`examples/mujoco_demo.py`](examples/mujoco_demo.py)，在仓库根目录用 `PYTHONPATH=.` 运行）直接从 `mjModel` 读取动态几何体，用 `mjData.xpos / mjData.xquat` 批量渲染 RGB-D，不需要 OpenGL 或 EGL 上下文：
 
 ```python
-from spatialrt import strip_rtx_cameras_from_env_cfg, attach_spatialrt_to_robolab_env
+import mujoco
+from examples.mujoco_demo import attach_spatialrt_to_mujoco
+from spatialrt import build_demo_arena_capsule
 
-cams = strip_rtx_cameras_from_env_cfg(env_cfg)                               # 1. 拿掉 RTX 相机
-env = gym.make(task_name, cfg=env_cfg)
-attach_spatialrt_to_robolab_env(env.unwrapped, cams, width=128, height=128)  # 2. 改用 SplitSpace 渲染
+mj_model = mujoco.MjModel.from_xml_path("franka_tabletop.xml")
+mj_datas = [mujoco.MjData(mj_model) for _ in range(256)]
+for d in mj_datas:
+    mujoco.mj_forward(mj_model, d)
+
+capsule_path = build_demo_arena_capsule("/tmp/mujoco_arena.npz")
+bridge = attach_spatialrt_to_mujoco(mj_model, capsule_path=capsule_path, num_envs=256, width=128, height=128)
+
+rgbd_batch = bridge.render_mjdata_batch(mj_datas)  # [256, 128, 128, 4] FP16 RGB-D on CUDA
 ```
 
 ## 📚 文档
@@ -84,7 +88,7 @@ attach_spatialrt_to_robolab_env(env.unwrapped, cams, width=128, height=128)  # 2
 
 ## 🤝 参与贡献
 
-🙌 欢迎新的仿真器适配器、场景烘焙器、测速脚本和修复，也欢迎把 SplitSpace 移植到其他 GPU（AMD、Intel、Apple 芯片、国产加速卡）。目录结构和提交方式见[贡献指南](.github/CONTRIBUTING.md)。
+🙌 欢迎新的场景烘焙器、测速脚本和修复，也欢迎把 SplitSpace 移植到其他 GPU（AMD、Intel、Apple 芯片、国产加速卡）。目录结构和提交方式见[贡献指南](.github/CONTRIBUTING.md)。
 
 🐛 问题和 bug 请提 [GitHub Issues](https://github.com/xkqin/SpatialRT/issues)。
 

@@ -1,6 +1,6 @@
 # Contributing to SpatialRT
 
-Thank you for your interest in SpatialRT. New simulator adapters, scene bakers, benchmarks, docs and bug fixes are all welcome. Ports of the SplitSpace operator to other GPUs (AMD, Intel, Apple silicon, China-made accelerators) are especially welcome: today the kernels are CUDA only and run on NVIDIA GPUs.
+Thank you for your interest in SpatialRT. New scene bakers, benchmarks, docs and bug fixes are all welcome. Ports of the SplitSpace operator to other GPUs (AMD, Intel, Apple silicon, China-made accelerators) are especially welcome: today the kernels are CUDA only and run on NVIDIA GPUs.
 
 ## Development setup
 
@@ -19,7 +19,6 @@ spatialrt smoke-test   # end-to-end check, needs a GPU
 | You are adding | Put it in | Also update |
 | :--- | :--- | :--- |
 | A change to the CUDA operator | `csrc/splitspace_kernels.cu` and `.h` (the only copy) | [Architecture](../docs/architecture.md) if a kernel changes |
-| A simulator adapter | `spatialrt/adapters/<name>.py`, exported in `spatialrt/__init__.py` | [Simulator Adapters](../docs/adapters.md), a script in `examples/simulators/` |
 | A scene baker | `spatialrt/baker/` | [Scene Capsules](../docs/scene_capsules.md) |
 | A benchmark | `benchmarks/` | |
 | A test | `tests/` | |

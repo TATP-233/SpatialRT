@@ -2,11 +2,9 @@
 # SPDX-License-Identifier: Apache-2.0
 """Runtime WorldMutator API for counterfactual spatial intervention and deterministic rollback.
 
-Works seamlessly in two backends:
-  1. Pure-GPU SplitSpace Capsule Backend (`DynamicMeshRegistry` + batched pose/ESDF delta log):
-     Sub-millisecond deterministic rollback across N parallel worlds.
-  2. Live Headless UE 5.8.2 Daemon Backend (`SpatialRTUEDaemon`):
-     84.5 ms median counterfactual scene mutation & full actor/door/pickup rollback.
+Maintains a deterministic in-memory counterfactual delta log and compiles dynamic obstacles
+directly into a `DynamicMeshRegistry` for pure-GPU `SplitSpace` rollouts, with sub-millisecond
+deterministic rollback across N parallel worlds.
 """
 
 from __future__ import annotations
@@ -84,15 +82,13 @@ class MutationRecord:
 
 
 class WorldMutator:
-    """Unified counterfactual intervention & deterministic rollback controller.
+    """Counterfactual intervention & deterministic rollback controller.
 
-    Pass either a live `SpatialRTUEDaemon` (`backend=...`) for engine-level authoring/verification,
-    or `backend=None` to maintain a deterministic in-memory counterfactual delta log and compile
-    dynamic obstacles directly into a `DynamicMeshRegistry` for pure-CUDA `SplitSpace` rollouts.
+    Maintains a deterministic in-memory counterfactual delta log and compiles dynamic obstacles
+    directly into a `DynamicMeshRegistry` for pure-CUDA `SplitSpace` rollouts.
     """
 
-    def __init__(self, backend: Any | None = None) -> None:
-        self.backend = backend
+    def __init__(self) -> None:
         self.history: list[MutationRecord] = []
         self._door_states: dict[str, str] = {}
         self._spawned_obstacles: list[dict[str, Any]] = []
@@ -123,8 +119,6 @@ class WorldMutator:
             args["hidden"] = bool(hidden)
 
         self.history.append(MutationRecord(op="mutate_furniture", target_id=target_id, payload=args))
-        if self.backend is not None:
-            return self.backend.call("mutate_furniture", **args)
         return {"ok": True, "op": "mutate_furniture", **args}
 
     def spawn_obstacle(
@@ -156,25 +150,6 @@ class WorldMutator:
         }
         self._spawned_obstacles.append(rec)
         self.history.append(MutationRecord(op="spawn_obstacle", target_id=rec["id"], payload=rec))
-
-        if self.backend is not None:
-            p_cm = [p_m[0] * 100.0, -p_m[1] * 100.0, p_m[2] * 100.0]
-            q_lh = [-q_w[1], q_w[2], -q_w[3], q_w[0]]
-            args: dict[str, Any] = {
-                "kind": kind,
-                "p": p_cm,
-                "q": q_lh,
-                "scale": sc,
-                "mass_kg": float(mass_kg),
-                "physics_mode": physics_mode,
-                "color_rgb": col,
-            }
-            if kind not in {"crate", "traffic_cone"}:
-                vm, fm = _procedural_obstacle_mesh_m(kind)
-                v_cm = vm * np.array([100.0, -100.0, 100.0], dtype=np.float32)
-                args["vertices_cm"] = v_cm.tolist()
-                args["triangles"] = fm.ravel().tolist()
-            return self.backend.call("spawn_obstacle", **args)
         return {"ok": True, **rec}
 
     def set_door_state(self, door_id: str, mode: str = "closed") -> dict[str, Any]:
@@ -182,8 +157,6 @@ class WorldMutator:
             raise ValueError(f"Unsupported door state {mode!r}")
         self._door_states[door_id] = mode
         self.history.append(MutationRecord(op="set_door_state", target_id=door_id, payload={"mode": mode}))
-        if self.backend is not None:
-            return self.backend.call("set_door_state", id=door_id, mode=mode)
         return {"ok": True, "id": door_id, "mode": mode}
 
     def register_into_dynamic_meshes(self, registry: Any) -> list[np.ndarray]:
@@ -202,6 +175,4 @@ class WorldMutator:
         self.history.clear()
         self._door_states.clear()
         self._spawned_obstacles.clear()
-        if self.backend is not None:
-            return self.backend.call("reset")
         return {"ok": True, "rolled_back_mutations": n_mut}

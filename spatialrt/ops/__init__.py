@@ -18,8 +18,6 @@ _LAZY_OPS: dict[str, tuple[str, str]] = {
     "GBufferSplitSpaceSensor": (".splitspace", "GBufferSplitSpaceSensor"),
     "MetalSplitSpaceSensor": (".metal", "MetalSplitSpaceSensor"),
     "MetalGBufferSplitSpaceSensor": (".metal", "MetalGBufferSplitSpaceSensor"),
-    "RoboLabCameraCfg": (".splitspace", "RoboLabCameraCfg"),
-    "RoboLabCudaCamera": (".splitspace", "RoboLabCudaCamera"),
 }
 
 __all__ = list(_LAZY_OPS.keys())

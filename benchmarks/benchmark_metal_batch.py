@@ -33,6 +33,7 @@ import torch
 
 import spatialrt
 from examples.generate_metal_videos import camera_pose, make_room_capsule, uv_sphere
+from examples.mujoco_demo import attach_spatialrt_to_mujoco
 from spatialrt.ops.splitspace import DynamicMeshRegistry, SplitSpaceCameraCfg
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -128,7 +129,7 @@ def make_runner(mode: str, batch: int, width: int, height: int, capsule: Path) -
             for link in range(3):
                 data.qpos[link * 7:link * 7 + 3] = states[i, link, :3]
             mujoco.mj_forward(model, data)
-        bridge = spatialrt.attach_spatialrt_to_mujoco(
+        bridge = attach_spatialrt_to_mujoco(
             model, capsule, num_envs=batch, width=width, height=height, fov_deg=74,
             offset_pos=(0, 0, 0), device="metal")
 

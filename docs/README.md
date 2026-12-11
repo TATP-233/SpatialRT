@@ -9,8 +9,8 @@ SpatialRT renders photorealistic RGB-D for embodied AI without a graphics pipeli
 
 ## User guide
 
-- [Simulator Adapters](adapters.md): Isaac Lab and RoboLab, MuJoCo, Unreal Engine 5.8.2, AirSim, OpenFlyV2, and any other physics engine
-- [Scene Capsules](scene_capsules.md): the capsule format, and baking from meshes or from Unreal Engine
+- [Simulator Adapters](adapters.md): any physics engine that gives link poses as a tensor, plus a MuJoCo demo
+- [Scene Capsules](scene_capsules.md): the capsule format, and baking from meshes
 - [SpatialWorld-Bench](spatialworld_bench.md): `WorldMutator` and the paired evaluation protocol
 
 ## Design
