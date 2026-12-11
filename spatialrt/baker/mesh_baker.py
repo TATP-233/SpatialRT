@@ -4,9 +4,9 @@
 
 Bakes high-fidelity `360-deg RGB-D` Spherical Light-Field Probes + Exact-EDT `3D-ESDF`
 directly on non-RTX datacenter GPUs (`A800 / A100 / H800 / H100`) or RTX workstations from:
-  - Isaac Lab / MuJoCo procedural terrains & triangle meshes `(vertices_m, faces)`,
+  - MuJoCo procedural terrains & triangle meshes `(vertices_m, faces)`,
   - `.obj` / `.stl` indoor rooms, warehouses, corridors, stairs, or tabletops, or
-  - Pre-captured Unreal Engine 5.8.2 / Blender / Matterport3D cubemap sweeps.
+  - Pre-captured Blender / Matterport3D cubemap sweeps.
 """
 
 from __future__ import annotations

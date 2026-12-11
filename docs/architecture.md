@@ -26,15 +26,13 @@ Source: [`csrc/splitspace_kernels.cu`](../csrc/splitspace_kernels.cu) (ABI in [`
 SpatialRT/
 ├── csrc/                  # the CUDA operator, the only copy of the kernel source
 │   ├── splitspace_kernels.cu / .h
-│   ├── torch_bindings.cpp # optional ahead-of-time PyTorch extension (spatialrt._C)
-│   └── ue5_plugin/        # Unreal Engine 5.8.2 batch sensor and /dev/shm bridge
+│   └── torch_bindings.cpp # optional ahead-of-time PyTorch extension (spatialrt._C)
 ├── spatialrt/             # Python package
 │   ├── ops/               # kernel loader and JIT compiler, SplitSpaceSensor, ESDFCollider
-│   ├── baker/             # capsule bakers: meshes on any CUDA GPU, or live UE 5.8.2
-│   ├── adapters/          # Isaac Lab / RoboLab, MuJoCo, UE5, AirSim, OpenFlyV2
+│   ├── baker/             # capsule bakers: meshes on any CUDA GPU
 │   ├── world/             # SceneCapsule loader and checks, WorldMutator
 │   └── cli.py             # spatialrt info | compile | inspect | smoke-test
-├── examples/              # runnable scripts
+├── examples/              # runnable scripts; mujoco_demo.py is a demo-only MuJoCo bridge
 ├── benchmarks/            # throughput and 3D-ESDF benchmarks
 ├── tests/
 ├── docs/

@@ -1,11 +1,13 @@
 # Copyright 2026 The SpatialRT Team. All Rights Reserved.
 # SPDX-License-Identifier: Apache-2.0
-"""MuJoCo (`mujoco>=3.1`) CPU/Metal and MJX/CUDA SplitSpace RGB-D adapter.
+"""Demo-only MuJoCo (`mujoco>=3.1`) CPU/Metal and MJX/CUDA SplitSpace RGB-D bridge.
 
-Extracts articulated robot links and dynamic object geoms directly from `mjModel`.
-On macOS, `device="metal"` (or the default `device="auto"`) keeps MuJoCo physics on
-CPU and renders `mjData.xpos / mjData.xquat` with native Metal compute. CUDA remains
-available for MuJoCo/MJX on NVIDIA systems. No EGL/OSMesa/OpenGL context is used.
+The `spatialrt` package is simulator-agnostic and takes link poses as tensors; this
+examples-only helper is not exported by the package. It extracts articulated robot links
+and dynamic object geoms directly from `mjModel`. On macOS, `device="metal"` (or the
+default `device="auto"`) keeps MuJoCo physics on CPU and renders `mjData.xpos / mjData.xquat`
+with native Metal compute. CUDA remains available for MuJoCo/MJX on NVIDIA systems.
+No EGL/OSMesa/OpenGL context is used.
 """
 
 from __future__ import annotations
@@ -18,7 +20,7 @@ from typing import Any
 import numpy as np
 import torch
 
-from ..ops.splitspace import DynamicMeshRegistry, SplitSpaceCameraCfg, SplitSpaceSensor
+from spatialrt.ops.splitspace import DynamicMeshRegistry, SplitSpaceCameraCfg, SplitSpaceSensor
 
 
 def _quat_wxyz_to_rotmat(q: np.ndarray) -> np.ndarray:

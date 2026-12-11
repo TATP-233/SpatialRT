@@ -27,6 +27,7 @@ import torch
 from PIL import Image, ImageDraw, ImageFont
 
 import spatialrt
+from examples.mujoco_demo import attach_spatialrt_to_mujoco
 from spatialrt.baker.mesh_baker import _cubemap_ray_dirs_rh
 from spatialrt.ops.splitspace import DynamicMeshRegistry, SplitSpaceCameraCfg
 
@@ -353,7 +354,7 @@ def mujoco_rigid(capsule: Path, frames: int, width: int, height: int) -> dict[st
         dof_adr = int(model.jnt_dofadr[jadr])
         data.qvel[dof_adr:dof_adr + 6] = velocity
     mujoco.mj_forward(model, data)
-    bridge = spatialrt.attach_spatialrt_to_mujoco(model, capsule, num_envs=1, width=width, height=height,
+    bridge = attach_spatialrt_to_mujoco(model, capsule, num_envs=1, width=width, height=height,
                                                    fov_deg=72, offset_pos=(0, 0, 0), device="metal")
 
     def render(i: int) -> torch.Tensor:
@@ -404,7 +405,7 @@ def mujoco_arm(capsule: Path, frames: int, width: int, height: int) -> dict[str,
     """)
     data = mujoco.MjData(model)
     mujoco.mj_forward(model, data)
-    bridge = spatialrt.attach_spatialrt_to_mujoco(model, capsule, num_envs=1, width=width, height=height,
+    bridge = attach_spatialrt_to_mujoco(model, capsule, num_envs=1, width=width, height=height,
                                                    fov_deg=70, offset_pos=(0, 0, 0), device="metal")
 
     def render(i: int) -> torch.Tensor:

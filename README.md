@@ -16,7 +16,7 @@
 - [2026/12] 🤗 **Paper page on Hugging Face:** [huggingface.co/papers/2612.14607](https://huggingface.co/papers/2612.14607).
 - [2026/12] 📄 **Paper on arXiv:** [*SpatialRT: Over 200x Acceleration for Photorealistic Embodied Simulation*](https://arxiv.org/abs/2612.14607).
 - [2026/12] 🌐 **Project website:** [https://www.spatialrt.com/](https://www.spatialrt.com/), with the docs and a technical blog.
-- [2026/12] 🎉 **SpatialRT is open source, first release v0.1.0:** the pure-CUDA SplitSpace operator, Scene Capsule bakers, 3D-ESDF tools and adapters for Isaac Lab, RoboLab, MuJoCo, AirSim, OpenFlyV2 and Unreal Engine 5.8.2.
+- [2026/12] 🎉 **SpatialRT is open source, first release v0.1.0:** the pure-CUDA SplitSpace operator, Scene Capsule bakers, 3D-ESDF tools.
 - [2026/12] ⚡ Static scenes now render up to 65,535 environments in a single kernel launch, without slicing the batch.
 
 ## 💡 Overview
@@ -30,7 +30,7 @@ Physics engines already step thousands of worlds on one GPU; the cameras are wha
 - ⚙️ **No graphics pipeline.** Pure CUDA C++. Runs on datacenter GPUs without RT cores as well as on RTX cards (NVIDIA, `sm_80` and newer).
 - 🌍 **One scene, every world.** A read-only Scene Capsule, baked in 2 to 6 seconds, is shared by all environments on the GPU.
 - 📈 **Scale.** Up to 65,535 concurrent worlds on one GPU (40,960 articulated 256×256 robot worlds on one A800; 1.01M FPS peak on one RTX 4090); 893K FPS on 48 A800 GPUs at 97.4% weak scaling.
-- 🔌 **Two-line drop-in.** Swap the RTX cameras of an Isaac Lab or RoboLab task for SplitSpace. FP16 RGB-D stays in GPU memory.
+- 🔌 **Tensor in, RGB-D out.** Feed camera and link poses from any physics engine as tensors. FP16 RGB-D stays in GPU memory.
 - 🤖 **Many agents.** K agents per world see one another; N worlds render in one batch.
 - 🧭 **Spatial tools.** Exact-EDT 3D-ESDF clearance and swept-ray collision; `WorldMutator` adds obstacles, closes doors and moves furniture, then rolls back deterministically.
 
@@ -38,11 +38,7 @@ Physics engines already step thousands of worlds on one GPU; the cameras are wha
 
 | Simulator | Entry point |
 | :--- | :--- |
-| 🦾 NVIDIA Isaac Lab 2.2 / 2.3 (PhysX), 3.0 (Newton / Warp), NVlabs RoboLab | `attach_spatialrt_to_robolab_env` |
-| 🦿 MuJoCo / MJX | `attach_spatialrt_to_mujoco` |
-| 🚁 AirSim quadrotors | `AirSimBatchedQuadrotorEnv` |
-| 🛩️ OpenFlyV2 (AeroBrain-1B) | `OpenFlyV2SplitSpaceAdapter` |
-| 🎮 Unreal Engine 5.8.2 (capsule baking, live zero-shot evaluation) | `bake_capsule_from_ue5`, `SpatialRTUEDaemon` |
+| 🦿 MuJoCo / MJX (demo) | [`examples/mujoco_demo.py`](examples/mujoco_demo.py) |
 | 🧱 Any physics engine that gives link poses as a tensor | `SplitSpaceSensor` |
 
 Options and launch flags for each are in [Simulator Adapters](docs/adapters.md).
@@ -60,16 +56,24 @@ spatialrt smoke-test --num-envs 1024  # bake a demo scene, render 1,024 worlds, 
 
 The kernels compile for your GPU on first use. For clusters without `nvcc`, Docker and CMake builds, see [Installation](docs/installation.md).
 
-## 🔌 Two lines in an existing task
+## 🔌 One line in an existing MuJoCo task
 
-Launch the Isaac Lab or RoboLab task with `--headless` (no `--enable_cameras`), then:
+`attach_spatialrt_to_mujoco` (a demo-only bridge in [`examples/mujoco_demo.py`](examples/mujoco_demo.py), run from the repository root with `PYTHONPATH=.`) reads the dynamic geoms from `mjModel` and renders batched RGB-D from `mjData.xpos / mjData.xquat`, with no OpenGL or EGL context:
 
 ```python
-from spatialrt import strip_rtx_cameras_from_env_cfg, attach_spatialrt_to_robolab_env
+import mujoco
+from examples.mujoco_demo import attach_spatialrt_to_mujoco
+from spatialrt import build_demo_arena_capsule
 
-cams = strip_rtx_cameras_from_env_cfg(env_cfg)                               # 1. take the RTX cameras out
-env = gym.make(task_name, cfg=env_cfg)
-attach_spatialrt_to_robolab_env(env.unwrapped, cams, width=128, height=128)  # 2. render with SplitSpace
+mj_model = mujoco.MjModel.from_xml_path("franka_tabletop.xml")
+mj_datas = [mujoco.MjData(mj_model) for _ in range(256)]
+for d in mj_datas:
+    mujoco.mj_forward(mj_model, d)
+
+capsule_path = build_demo_arena_capsule("/tmp/mujoco_arena.npz")
+bridge = attach_spatialrt_to_mujoco(mj_model, capsule_path=capsule_path, num_envs=256, width=128, height=128)
+
+rgbd_batch = bridge.render_mjdata_batch(mj_datas)  # [256, 128, 128, 4] FP16 RGB-D on CUDA
 ```
 
 ## 📚 Documentation
@@ -84,7 +88,7 @@ attach_spatialrt_to_robolab_env(env.unwrapped, cams, width=128, height=128)  # 2
 
 ## 🤝 Contributing
 
-🙌 New simulator adapters, scene bakers, benchmarks and fixes are all welcome, and so are ports of SplitSpace to other GPUs (AMD, Intel, Apple silicon, China-made accelerators). The [contributing guide](.github/CONTRIBUTING.md) explains the layout and how to send a change.
+🙌 New scene bakers, benchmarks and fixes are all welcome, and so are ports of SplitSpace to other GPUs (AMD, Intel, Apple silicon, China-made accelerators). The [contributing guide](.github/CONTRIBUTING.md) explains the layout and how to send a change.
 
 🐛 Questions and bug reports go to [GitHub Issues](https://github.com/xkqin/SpatialRT/issues).
 

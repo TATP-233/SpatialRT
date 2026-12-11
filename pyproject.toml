@@ -20,9 +20,7 @@ keywords = [
   "macos",
   "reinforcement-learning",
   "simulation",
-  "isaac-lab",
   "mujoco",
-  "unreal-engine",
 ]
 classifiers = [
   "Development Status :: 4 - Beta",

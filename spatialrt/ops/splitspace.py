@@ -3,11 +3,11 @@
 """Pure-CUDA SplitSpace RGB-D Sensor & Dynamic Articulated Mesh Registry.
 
 Implements both:
-  1. `SplitSpaceSensor` (`RoboLabCudaCamera` drop-in compatible):
+  1. `SplitSpaceSensor`:
      360-deg Spherical Light-Field Capsule + Dynamic Articulated Link Z-Buffer Fusion
      with native `N_worlds x K` (`cams_per_world`) multi-agent mutual occlusion.
   2. `GBufferSplitSpaceSensor`:
-     Live UE 5.8.2 G-Buffer background + Batched CUDA Dynamic Link Z-Buffer Compositor.
+     Pre-rendered G-Buffer background + Batched CUDA Dynamic Link Z-Buffer Compositor.
 """
 
 from __future__ import annotations
@@ -31,7 +31,7 @@ CUDA_MAX_GRID_Y = 65535
 
 @dataclass
 class SplitSpaceCameraCfg:
-    """Camera configuration compatible with Isaac Lab's `TiledCameraCfg` (`ros` and `opengl` conventions)."""
+    """Camera configuration (`ros` and `opengl` conventions)."""
 
     capsule_path: str | Path
     width: int = 128
@@ -233,8 +233,7 @@ def _quat_rotate_wxyz(q: torch.Tensor, v: torch.Tensor) -> torch.Tensor:
 class SplitSpaceSensor:
     """High-throughput Pure-CUDA SplitSpace RGB-D Sensor (`sm_80` / `sm_86` / `sm_89` / `sm_90+`).
 
-    Drop-in compatible with Isaac Lab 2.x & 3.0 (`SensorBase` / `TiledCamera`), MuJoCo, AirSim,
-    and OpenFlyV2, while supporting native `N_worlds x K` (`cams_per_world`) multi-agent mutual occlusion.
+    Supports native `N_worlds x K` (`cams_per_world`) multi-agent mutual occlusion.
     """
 
     def __new__(
@@ -392,35 +391,9 @@ class SplitSpaceSensor:
                 quat_w_ros=torch.zeros((self.num_envs, 4), dtype=torch.float32, device=self.dev),
             )
 
-    # ---- Isaac Lab 2.x & 3.0 SensorBase / TiledCamera Drop-In Compatibility Interface ----
-    has_debug_vis_implementation: bool = False
-    supports_batch_update: bool = False
-    is_initialized: bool = True
-    _is_visualizing: bool = False
-
     @property
     def device(self) -> str:
         return str(self.dev)
-
-    @property
-    def num_instances(self) -> int:
-        return self.num_envs
-
-    @property
-    def image_shape(self) -> tuple[int, int]:
-        return (self.H, self.W)
-
-    def reset(self, env_ids=None, *args, **kwargs) -> None:
-        pass
-
-    def update(self, dt: float = 0.0, force_recompute: bool = False, *args, **kwargs) -> None:
-        pass
-
-    def set_debug_vis(self, debug_vis: bool) -> bool:
-        return False
-
-    def _clear_callbacks(self) -> None:
-        pass
 
     def export_shared_tensors(self) -> dict[str, object]:
         """Shares static LightField + dynamic link mesh buffers across multi-camera rigs with 0 extra VRAM."""
@@ -493,9 +466,6 @@ class SplitSpaceSensor:
             -qz,
             qw,
         ], dim=-1).contiguous()
-
-    # Keep exact alias for RoboLab / Isaac Lab compatibility
-    convert_isaac_links_to_cuda = convert_rh_links_to_cuda
 
     def render_raw_cuda(
         self,
@@ -644,7 +614,7 @@ class SplitSpaceSensor:
 
 
 class GBufferSplitSpaceSensor:
-    """Mode A Live G-Buffer SplitSpace Compositor: fuses live UE 5.8.2 `(bg_rgb, bg_depth_cm)` buffers
+    """Mode A G-Buffer SplitSpace Compositor: fuses pre-rendered `(bg_rgb, bg_depth_cm)` buffers
     with `N` concurrent dynamic articulated robots & interactive items in GPU HBM.
     """
 
@@ -818,8 +788,3 @@ class GBufferSplitSpaceSensor:
             if err != 0:
                 raise RuntimeError(f"SpatialRT GBuffer CUDA kernel failed with cudaError_t={err}")
         return out_buf
-
-
-# Drop-in aliases for Isaac Lab / RoboLab scripts
-RoboLabCameraCfg = SplitSpaceCameraCfg
-RoboLabCudaCamera = SplitSpaceSensor

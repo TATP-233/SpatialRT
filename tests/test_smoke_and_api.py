@@ -19,10 +19,6 @@ class TestSpatialRTCoreCPU(unittest.TestCase):
     def test_version_and_lazy_exports(self) -> None:
         self.assertEqual(spatialrt.__version__, "0.1.0")
         self.assertIn("SplitSpaceSensor", spatialrt.__all__)
-        self.assertIn("attach_spatialrt_to_robolab_env", spatialrt.__all__)
-        self.assertIn("strip_rtx_cameras_from_env_cfg", spatialrt.__all__)
-        self.assertIn("strip_hydra_cameras_from_env_cfg", spatialrt.__all__)
-        self.assertIn("attach_spatialrt_to_mujoco", spatialrt.__all__)
 
     def test_scene_capsule_roundtrip_and_summary(self) -> None:
         p_pos = np.array([[0.0, 0.0, 1.2], [2.0, -1.0, 1.2]], dtype=np.float32)
@@ -58,10 +54,8 @@ class TestSpatialRTCoreCPU(unittest.TestCase):
         repo_root = Path(spatialrt.__file__).resolve().parents[1]
         cu_file = repo_root / "csrc" / "splitspace_kernels.cu"
         h_file = repo_root / "csrc" / "splitspace_kernels.h"
-        inl_file = repo_root / "csrc" / "ue5_plugin" / "SpatialRTRLBatch.inl"
         self.assertTrue(cu_file.exists())
         self.assertTrue(h_file.exists())
-        self.assertTrue(inl_file.exists())
         cu_text = cu_file.read_text(encoding="utf-8")
         h_text = h_file.read_text(encoding="utf-8")
         py_text = (repo_root / "spatialrt" / "ops" / "splitspace.py").read_text(encoding="utf-8")

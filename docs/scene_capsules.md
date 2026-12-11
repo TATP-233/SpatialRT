@@ -25,7 +25,7 @@ spatialrt inspect my_scene_capsule.npz
 
 ## 2. Baking Capsules on Non-RTX GPUs (`A100 / A800 / H100 / H800`)
 
-You do **not** need Unreal Engine or an RTX GPU to create Scene Capsules. `bake_capsule_from_mesh_gpu` traces 6-face spherical probes with directional sun shadows, sky hemisphere GI, ACES filmic tone-mapping, and an Exact-EDT 3D-ESDF directly in PyTorch CUDA on any datacenter GPU in **2–4 seconds**:
+You do **not** need an RTX GPU to create Scene Capsules. `bake_capsule_from_mesh_gpu` traces 6-face spherical probes with directional sun shadows, sky hemisphere GI, ACES filmic tone-mapping, and an Exact-EDT 3D-ESDF directly in PyTorch CUDA on any datacenter GPU in **2–4 seconds**:
 
 ```python
 import numpy as np
@@ -51,12 +51,6 @@ bake_capsule_from_mesh_gpu(
 
 ---
 
-## 3. Baking Cinema-Grade `Nanite + Lumen` Capsules from Unreal Engine 5.8.2
-
-When an Unreal Engine 5.8.2 asset is available, `bake_capsule_from_ue5` warms Lumen's temporal surface cache across 4 frames per cubemap batch and captures true global illumination, multi-bounce reflections, and metric radial depth into the exact same `.npz` capsule format (`24.5–25.3 dB` held-out novel-view PSNR, `0.85–0.88` SSIM), which can then be copied to any non-RTX A800/H800 cluster for million-FPS online RL training.
-
----
-
-## 4. Zero-Extra-VRAM Multi-Camera Sharing
+## 3. Zero-Extra-VRAM Multi-Camera Sharing
 
 When a robot carries multiple cameras (e.g., `over_shoulder_left`, `over_shoulder_right`, and `wrist_cam`), call `cam0.export_shared_tensors()` and pass `shared_scene_tensors=...` to subsequent `SplitSpaceSensor` instances so all cameras share one physical copy of the probes, ESDF, and dynamic link vertex buffers in GPU HBM.

@@ -1,11 +1,12 @@
 # Copyright 2026 The SpatialRT Team. All Rights Reserved.
 # SPDX-License-Identifier: Apache-2.0
-"""Integration tests for the native Metal backend and CPU MuJoCo adapter."""
+"""Integration tests for the native Metal backend and the examples-only MuJoCo bridge."""
 
 from __future__ import annotations
 
 import math
 import platform
+import sys
 import unittest
 from pathlib import Path
 
@@ -16,6 +17,8 @@ import spatialrt
 from spatialrt.ops.splitspace import DynamicMeshRegistry, SplitSpaceCameraCfg
 
 ROOT = Path(__file__).resolve().parents[1]
+# The MuJoCo bridge lives in examples/, which is a plain directory and not an installed package.
+sys.path.insert(0, str(ROOT))
 
 
 def make_capsule(path: Path, depth_cm: float = 500.0) -> Path:
@@ -93,6 +96,8 @@ class TestMetalSplitSpace(unittest.TestCase):
     def test_mujoco_cpu_batch_and_physics_step(self) -> None:
         import mujoco
 
+        from examples.mujoco_demo import attach_spatialrt_to_mujoco
+
         model = mujoco.MjModel.from_xml_string(
             """
             <mujoco>
@@ -110,7 +115,7 @@ class TestMetalSplitSpace(unittest.TestCase):
         d1.qpos[:3] = (4.0, 0.0, 0.0)
         mujoco.mj_forward(model, d0)
         mujoco.mj_forward(model, d1)
-        bridge = spatialrt.attach_spatialrt_to_mujoco(
+        bridge = attach_spatialrt_to_mujoco(
             model,
             self.capsule_path,
             num_envs=2,

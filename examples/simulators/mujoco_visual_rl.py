@@ -1,7 +1,11 @@
 #!/usr/bin/env python3
 # Copyright 2026 The SpatialRT Team. All Rights Reserved.
 # SPDX-License-Identifier: Apache-2.0
-"""MuJoCo (`mujoco>=3.1`) + Pure-CUDA SplitSpace Batched Visual RL Example (Zero OpenGL/EGL Needed)."""
+"""MuJoCo (`mujoco>=3.1`) + Pure-CUDA SplitSpace Batched Visual RL Example (Zero OpenGL/EGL Needed).
+
+Uses the demo-only bridge in `examples/mujoco_demo.py`. Run from the repository root:
+    PYTHONPATH=. python examples/simulators/mujoco_visual_rl.py
+"""
 
 from __future__ import annotations
 
@@ -12,7 +16,8 @@ from pathlib import Path
 import numpy as np
 import torch
 
-from spatialrt import attach_spatialrt_to_mujoco, build_demo_arena_capsule
+from examples.mujoco_demo import attach_spatialrt_to_mujoco
+from spatialrt import build_demo_arena_capsule
 
 SIMPLE_ARM_MJCF = """
 <mujoco model="spatialrt_arm_demo">
