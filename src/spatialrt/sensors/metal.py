@@ -11,6 +11,7 @@ OpenGL/EGL, CUDA, or PyTorch MPS allocator internals.
 from __future__ import annotations
 
 import ctypes
+import os
 import threading
 from pathlib import Path
 from typing import Any
@@ -35,6 +36,15 @@ def _np_array(value: Any, dtype: np.dtype[Any]) -> np.ndarray:
 
 def _ptr(array: np.ndarray) -> ctypes.c_void_p:
     return array.ctypes.data_as(ctypes.c_void_p)
+
+
+def _aligned_array(shape: tuple[int, ...], dtype: np.dtype[Any]) -> np.ndarray:
+    """Allocate page-aligned, padded CPU memory suitable for a no-copy Metal buffer."""
+    page = int(os.sysconf("SC_PAGE_SIZE"))
+    nbytes = int(np.prod(shape)) * np.dtype(dtype).itemsize
+    storage = np.empty(nbytes + 2 * page, dtype=np.uint8)
+    offset = (-storage.ctypes.data) % page
+    return np.ndarray(shape, dtype=dtype, buffer=storage, offset=offset)
 
 
 class _MetalNative:
@@ -210,7 +220,7 @@ class MetalSplitSpaceSensor(SplitSpaceSensor):
         self._dummy_lh_poses = torch.zeros((self.num_worlds, self.num_links, 7), dtype=torch.float32)
         self._dummy_lh_poses[:, :, 2] = -999999.0
         self._dummy_lh_poses[:, :, 6] = 1.0
-        self.out_rgbd_np = np.empty((self.num_envs, self.H, self.W, 4), dtype=np.float16)
+        self.out_rgbd_np = _aligned_array((self.num_envs, self.H, self.W, 4), np.float16)
         self.out_rgb_u8_np: np.ndarray | None = None
         self.data = CameraDataCompat(
             output={},
@@ -260,7 +270,7 @@ class MetalSplitSpaceSensor(SplitSpaceSensor):
             out_np = self.out_rgbd_np[:n_cams]
         else:
             if self.out_rgb_u8_np is None:
-                self.out_rgb_u8_np = np.empty((self.num_envs, self.H, self.W, 3), dtype=np.uint8)
+                self.out_rgb_u8_np = _aligned_array((self.num_envs, self.H, self.W, 3), np.uint8)
             out_np = self.out_rgb_u8_np[:n_cams]
 
         with self._lock:

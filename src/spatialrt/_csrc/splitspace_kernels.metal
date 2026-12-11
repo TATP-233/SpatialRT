@@ -760,3 +760,135 @@ kernel void spatialrt_raster_lightfield_tiles(
     const ulong out_px = ((ulong)cam_i * H + py) * W + px;
     write_pixel(out_rgb_u8, out_rgbd_f16, out_px, mode, best_r, best_g, best_b, best_z);
 }
+
+
+// Static-only light-field path: probe selection is camera-wide, not tile-wide.
+struct alignas(16) SpatialRTLightfieldProbeSet {
+    int pidx[3];
+    int kcount;
+    float weights[3];
+    float pad0;
+    float3 ppos[3];
+};
+
+kernel void spatialrt_select_lightfield_probes(
+    const device float* probes_pos_cm [[buffer(0)]],
+    const device float* probes_rad_cm [[buffer(1)]],
+    const device SpatialRTCam* cams [[buffer(2)]],
+    device SpatialRTLightfieldProbeSet* selected [[buffer(3)]],
+    constant int& P [[buffer(4)]],
+    constant int& S [[buffer(5)]],
+    constant int& N_cams [[buffer(6)]],
+    uint cam_i [[thread_position_in_grid]]) {
+    if (cam_i >= (uint)N_cams) return;
+    const SpatialRTCam cam = cams[cam_i];
+    const float3 eye = float3(cam.eye[0], cam.eye[1], cam.eye[2]);
+    const int k_use = min(P, 3);
+    float best_score[3] = {1e30f, 1e30f, 1e30f};
+    float best_d2[3] = {1e30f, 1e30f, 1e30f};
+    int best_i[3] = {0, 0, 0};
+    for (int pi = 0; pi < P; ++pi) {
+        const float dx = eye.x - probes_pos_cm[pi * 3];
+        if (fabs(dx) > 4500.0f) continue;
+        const float dy = eye.y - probes_pos_cm[pi * 3 + 1];
+        if (fabs(dy) > 4500.0f) continue;
+        const float dz = eye.z - probes_pos_cm[pi * 3 + 2];
+        const float d2 = dx * dx + dy * dy + dz * dz;
+        if (d2 >= best_score[2]) continue;
+        const float dist_cm = sqrt(d2);
+        float score = d2;
+        if (dist_cm > 8.0f) {
+            const float wall_r = sample_probe_depth_nn(probes_rad_cm, pi, S, float3(dx, dy, dz));
+            if (dist_cm > wall_r + 12.0f) score = d2 + 1.0e9f;
+        }
+        if (score < best_score[0]) {
+            best_score[2] = best_score[1]; best_d2[2] = best_d2[1]; best_i[2] = best_i[1];
+            best_score[1] = best_score[0]; best_d2[1] = best_d2[0]; best_i[1] = best_i[0];
+            best_score[0] = score; best_d2[0] = d2; best_i[0] = pi;
+        } else if (score < best_score[1]) {
+            best_score[2] = best_score[1]; best_d2[2] = best_d2[1]; best_i[2] = best_i[1];
+            best_score[1] = score; best_d2[1] = d2; best_i[1] = pi;
+        } else if (score < best_score[2]) {
+            best_score[2] = score; best_d2[2] = d2; best_i[2] = pi;
+        }
+    }
+
+    SpatialRTLightfieldProbeSet result;
+    result.kcount = k_use;
+    result.pad0 = 0.0f;
+    float wsum = 0.0f;
+    for (int k = 0; k < 3; ++k) {
+        result.pidx[k] = best_i[k];
+        result.ppos[k] = float3(0.0f);
+        result.weights[k] = 0.0f;
+        if (k >= k_use) continue;
+        const int pid = best_i[k];
+        result.ppos[k] = float3(probes_pos_cm[pid * 3], probes_pos_cm[pid * 3 + 1], probes_pos_cm[pid * 3 + 2]);
+        const float dist_cm = sqrt(best_d2[k]);
+        float wk = 1.0f / (6.0f + dist_cm * 0.035f * dist_cm);
+        if (best_score[k] >= 1.0e9f && k > 0) wk *= 1e-4f;
+        if (k == 2) wk *= 0.25f;
+        result.weights[k] = wk;
+        wsum += wk;
+    }
+    const float inv_w = 1.0f / max(wsum, 1e-8f);
+    for (int k = 0; k < k_use; ++k) result.weights[k] *= inv_w;
+    selected[cam_i] = result;
+}
+
+kernel void spatialrt_raster_static_lightfield(
+    const device float* probes_pos_cm [[buffer(0)]],
+    const device uchar* probes_rgb [[buffer(1)]],
+    const device float* probes_rad_cm [[buffer(2)]],
+    const device SpatialRTCam* cams [[buffer(3)]],
+    const device SpatialRTLightfieldProbeSet* selected [[buffer(4)]],
+    device uchar* out_rgb_u8 [[buffer(5)]],
+    device half* out_rgbd_f16 [[buffer(6)]],
+    constant int& S [[buffer(7)]],
+    constant int& N_cams [[buffer(8)]],
+    constant int& W [[buffer(9)]],
+    constant int& H [[buffer(10)]],
+    constant int& mode [[buffer(11)]],
+    uint3 gid [[thread_position_in_grid]]) {
+    if (gid.x >= (uint)W || gid.y >= (uint)H || gid.z >= (uint)N_cams) return;
+    const int px = (int)gid.x;
+    const int py = (int)gid.y;
+    const int cam_i = (int)gid.z;
+    const SpatialRTCam cam = cams[cam_i];
+    const SpatialRTLightfieldProbeSet probe_set = selected[cam_i];
+    const float3 eye = float3(cam.eye[0], cam.eye[1], cam.eye[2]);
+    const float3 fwd = float3(cam.fwd[0], cam.fwd[1], cam.fwd[2]);
+    const float3 right = float3(cam.right[0], cam.right[1], cam.right[2]);
+    const float3 up = float3(cam.up[0], cam.up[1], cam.up[2]);
+    const float rx = (float(px) + 0.5f - 0.5f * float(W)) / cam.focal;
+    const float ry = (0.5f * float(H) - (float(py) + 0.5f)) / cam.focal;
+    const float3 raw_ray = fwd + rx * right + ry * up;
+    const float3 d = safe_normalize(raw_ray);
+    const float cos_fwd = dot(d, fwd);
+    const float d_init0 = sample_probe_depth_nn(probes_rad_cm, probe_set.pidx[0], S, d);
+    const float d_init1 = (probe_set.kcount > 1) ? sample_probe_depth_nn(probes_rad_cm, probe_set.pidx[1], S, d) : d_init0;
+    const float t_min_seed = min(d_init0, d_init1);
+    float acc_w = 0.0f;
+    float3 acc_rgb = float3(0.0f);
+    float best_err = 1e9f;
+    float best_t_ray = d_init0;
+    for (int k = 0; k < 3; ++k) {
+        if (k >= probe_set.kcount) break;
+        float3 prgb;
+        float pt, perr;
+        const float seed_k = (k == 0) ? t_min_seed :
+            ((k == 1) ? d_init1 : sample_probe_depth_nn(probes_rad_cm, probe_set.pidx[k], S, d));
+        trace_single_probe(probes_rgb, probes_rad_cm, probe_set.pidx[k], probe_set.ppos[k], S, eye, d, seed_k, prgb, pt, perr);
+        const float vis_w = probe_set.weights[k] / (1.0f + 42.0f * perr * perr);
+        acc_rgb += vis_w * prgb;
+        acc_w += vis_w;
+        if (perr < best_err) { best_err = perr; best_t_ray = pt; }
+    }
+    const float inv_aw = 1.0f / max(acc_w, 1e-8f);
+    const float best_r = acc_rgb.x * inv_aw;
+    const float best_g = acc_rgb.y * inv_aw;
+    const float best_b = acc_rgb.z * inv_aw;
+    const float best_z = best_t_ray * cos_fwd;
+    const ulong out_px = ((ulong)cam_i * H + py) * W + px;
+    write_pixel(out_rgb_u8, out_rgbd_f16, out_px, mode, best_r, best_g, best_b, best_z);
+}

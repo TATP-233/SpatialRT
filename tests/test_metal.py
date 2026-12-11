@@ -71,6 +71,29 @@ class TestMetalSplitSpace(unittest.TestCase):
         self.assertAlmostEqual(float(moved[0, 16, 16, 3]), 3.9, delta=0.02)
         sensor.close()
 
+    def test_static_lightfield_reuses_buffers_and_updates_cameras(self) -> None:
+        sensor = spatialrt.SplitSpaceSensor(
+            SplitSpaceCameraCfg(self.capsule_path, width=32, height=32),
+            num_envs=2,
+            device="metal",
+            dynamic_meshes=None,
+        )
+        cams = np.zeros((2, 6), dtype=np.float32)
+        frame = sensor.render_raw_metal(cams)
+        self.assertEqual(frame.dtype, torch.float16)
+        self.assertEqual(tuple(frame.shape), (2, 32, 32, 4))
+        for depth in frame[:, 16, 16, 3]:
+            self.assertAlmostEqual(float(depth), 5.0, delta=0.02)
+
+        cams[:, 0] = 200.0
+        moved = sensor.render_raw_metal(cams)
+        for depth in moved[:, 16, 16, 3]:
+            self.assertAlmostEqual(float(depth), 3.0, delta=0.02)
+        rgb = sensor.render_raw_metal(cams, rgbd=False)
+        self.assertEqual(rgb.dtype, torch.uint8)
+        self.assertEqual(tuple(rgb.shape), (2, 32, 32, 3))
+        sensor.close()
+
     def test_gbuffer_compositor(self) -> None:
         reg = DynamicMeshRegistry()
         reg.add_box_link((0.2, 0.2, 0.2), color_rgb=(0.9, 0.1, 0.1), name="cube")
