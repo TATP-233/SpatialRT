@@ -10,6 +10,7 @@ SpatialRT is a pure-CUDA embodied visual & physical interaction engine (`csrc/sp
 | :--- | :--- | :--- |
 | **Datacenter GPUs (Non-RTX)** | NVIDIA **A100**, **A800** (`sm_80`), **H100**, **H800**, **H20** (`sm_90`), **L40S** (`sm_89`) | Primary target; zero RT-Core dependency |
 | **Workstation GPUs (RTX)** | NVIDIA **RTX 3090 / A6000** (`sm_86`), **RTX 4090 / 6000 Ada** (`sm_89`), **RTX 5090** (`sm_120`) | Full compatibility on Linux & Windows |
+| **Huawei Ascend NPUs** | Huawei **Ascend 910B (`910B1/B2/B3/B4`)**, **Ascend 910C** (`CANN 8.0+`, `dav-c220-vec`) | Standalone pure-AscendC backend in [`ascend_npu/`](../ascend_npu/README.md) (`bash build.sh`) |
 | **Operating System** | Linux (`x86_64` / `aarch64`, Ubuntu 20.04/22.04/24.04, CentOS/Rocky 8+), Windows 10/11 (`x64`) | `/dev/shm` UE5 live daemon requires Linux POSIX `mmap` |
 | **Python** | `3.10`, `3.11`, `3.12` | Matches Isaac Lab 2.x/3.0 & modern PyTorch |
 | **CUDA Toolkit** | CUDA `11.8` or `12.1` – `12.8` (`nvcc` in `PATH` or `$CUDA_HOME`) | Required once per GPU architecture for kernel compilation |

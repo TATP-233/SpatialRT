@@ -8,11 +8,13 @@
 <p align="center"><b>无需图形管线、百万帧级的逼真具身交互引擎</b></p>
 
 <p align="center">
-🌐&nbsp;<a href="https://spatialrt.com">网站</a> &nbsp;&nbsp; 📄&nbsp;<a href="https://arxiv.org/abs/2612.14607">论文</a> &nbsp;&nbsp; 🤗&nbsp;<a href="https://huggingface.co/papers/2612.14607">Hugging Face</a> &nbsp;&nbsp; 📚&nbsp;<a href="docs/README.md">文档</a> &nbsp;&nbsp; 🚀&nbsp;<a href="docs/quickstart.md">快速上手</a> &nbsp;&nbsp; 🧩&nbsp;<a href="docs/adapters.md">仿真器适配</a> &nbsp;&nbsp; 🧪&nbsp;<a href="examples/README.md">示例</a> &nbsp;&nbsp; 🌍&nbsp;<a href="README.md">English</a>
+🌐&nbsp;<a href="https://spatialrt.com">网站</a> &nbsp;&nbsp; 📄&nbsp;<a href="https://arxiv.org/abs/2612.14607">论文</a> &nbsp;&nbsp; 🤗&nbsp;<a href="https://huggingface.co/papers/2612.14607">Hugging Face</a> &nbsp;&nbsp; 🔥&nbsp;<a href="ascend_npu/README_zh.md">华为昇腾 NPU</a> &nbsp;&nbsp; 📝&nbsp;<a href="https://www.spatialrt.com/blog/ascend-npu/?lang=zh">昇腾技术博客</a> &nbsp;&nbsp; 📚&nbsp;<a href="docs/README.md">文档</a> &nbsp;&nbsp; 🚀&nbsp;<a href="docs/quickstart.md">快速上手</a> &nbsp;&nbsp; 🌍&nbsp;<a href="README.md">English</a>
 </p>
 
 ## 🔥 最新动态
 
+- [2026/12] 🚨🔥 **爆炸新闻 — SpatialRT 正式原生适配华为昇腾 NPU（`Ascend 910B2 / 910C`）！** 我们在独立目录 [`ascend_npu/`](ascend_npu/README_zh.md) 中开源了从零编写的纯 Ascend C（`dav-c220-vec`）算子后端（**0 光追核、0 硬件光栅器、0 硬件纹理单元 TMU、0 Vulkan/OpenGL 驱动**）：单张昇腾 910B2 实测 **65,535 并发世界** 真实 UE5 Mode-A 静态峰值达 **2,050,669 FPS**（与英伟达 A800 像素级一致，**PSNR 87.55 dB**、深度误差 **0.0002 mm**），Mode-B 360° 全景光场 + 12 连杆 PBR 机器人 + 接触阴影达 **21,531 FPS**（**PSNR 62.96 dB**，较首版提速 **16.1×**），并原生解锁 **`1920×1080`（2×2-SSAA 超采样）与 `1280×720`（`S=1024` 单探针 2400 万像素 360° 自由视角）** 超高清城市多无人机动态渲染！
+  - 💡 **重磅抛砖引玉 Claim（诚邀全社区提交 PR / MR 验证！）：** **用华为昇腾卡 + SpatialRT 做端到端具身大模型（7B VLA / 世界模型）在线强化学习（RL），单卡综合训练表现非常非常有可能比英伟达卡还要好！** 原因在于 **AIV / AIC 物理分核不抢算力**：7B 大模型每秒本来就只能消化几百~几千帧画面，910B2 的 **48 颗 AIV 向量核**每秒产出 **1.07 万 ~ 4.04 万帧**动态画面早已完全溢出，且在物理硅片上**完全独立于跑大模型矩阵乘的 24 颗 AIC（Cube）矩阵核（~320+ TFLOPS BF16）**——AIV 旁路异步渲染几乎零抢占大模型训练算力，再配 **64 GB HBM2e（`1.6 TB/s`）** 大显存；而 RTX 4090（仅 24 GB 显存）或 A800 的渲染与 Tensor Core 训练必须争抢**同一个 SM 核**！详见 **[手搓软件 TMU 攻坚日志与抛砖引玉技术博客](docs/blog_ascend_npu_zh.md)**（[在线视频交互版](https://www.spatialrt.com/blog/ascend-npu/?lang=zh)），欢迎运行 [`bench_aiv_aic_concurrent_verify.py`](ascend_npu/benchmarks/bench_aiv_aic_concurrent_verify.py) 并积极提交 PR / MR 验证！
 - [2026/12] 🤗 **Hugging Face 论文页：** [huggingface.co/papers/2612.14607](https://huggingface.co/papers/2612.14607)。
 - [2026/12] 📄 **论文已上线 arXiv：** [*SpatialRT: Over 200x Acceleration for Photorealistic Embodied Simulation*](https://arxiv.org/abs/2612.14607)。
 - [2026/12] 🌐 **项目网站：** [https://www.spatialrt.com/](https://www.spatialrt.com/)，含文档和技术博客。
@@ -27,7 +29,7 @@ SpatialRT 把成千上万个并行世界的物理状态直接变成逼真的 RGB
 
 ## ✨ 亮点
 
-- ⚙️ **没有图形管线。** 纯 CUDA C++，没有 RT Core 的数据中心卡和 RTX 卡都能跑（NVIDIA，`sm_80` 及以上）。
+- ⚙️ **没有图形管线（同时支持 NVIDIA CUDA 与华为昇腾 NPU）。** 纯 CUDA C++（`csrc/`）支持无 RT Core 数据中心卡（A100/A800/H100/H800）与 RTX 卡；同时提供完全独立的纯 Ascend C（`dav-c220-vec`）手搓软纹理算子后端（[`ascend_npu/`](ascend_npu/README_zh.md)），原生跑在 **华为昇腾 910B / 910C** 上。
 - 🌍 **一个场景，所有世界共用。** 只读的场景胶囊烘焙只要 2 到 6 秒，整张卡上所有环境共享。
 - 📈 **规模。** 单卡最高 65,535 个并发世界（单张 A800 支持 40,960 个 256×256 关节机器人并发世界；单张 RTX 4090 峰值超 100 万 FPS）；48 张 A800 合计 89.3 万 FPS，弱扩展效率 97.4%。
 - 🔌 **两行接入。** 把 Isaac Lab 或 RoboLab 任务里的 RTX 相机换成 SplitSpace，FP16 RGB-D 一直留在显存里。
@@ -74,6 +76,7 @@ attach_spatialrt_to_robolab_env(env.unwrapped, cams, width=128, height=128)  # 2
 
 ## 📚 文档
 
+- 🔥 [华为昇腾 NPU 原生算子指南 (`ascend_npu/`)](ascend_npu/README_zh.md) · [手搓软件 TMU 攻坚日志与抛砖引玉博客](docs/blog_ascend_npu_zh.md) · [在线视频交互博客](https://www.spatialrt.com/blog/ascend-npu/?lang=zh)
 - 🛠️ [安装](docs/installation.md)
 - 🚀 [快速上手](docs/quickstart.md)
 - 🧩 [仿真器适配](docs/adapters.md)
@@ -84,7 +87,7 @@ attach_spatialrt_to_robolab_env(env.unwrapped, cams, width=128, height=128)  # 2
 
 ## 🤝 参与贡献
 
-🙌 欢迎新的仿真器适配器、场景烘焙器、测速脚本和修复，也欢迎把 SplitSpace 移植到其他 GPU（AMD、Intel、Apple 芯片、国产加速卡）。目录结构和提交方式见[贡献指南](.github/CONTRIBUTING.md)。
+🙌 **当前重点召集 —— 共同验证华为昇腾 AIV ∥ AIC 物理分核具身 RL 猜想！** 非常欢迎拥有昇腾 910B / 910C 集群的团队运行 [`ascend_npu/benchmarks/bench_aiv_aic_concurrent_verify.py`](ascend_npu/benchmarks/bench_aiv_aic_concurrent_verify.py)，或将 `SplitSpaceAscendSensor` 接入真实 `torch_npu` / MindSpore 的 PPO、GRPO、7B VLA 在线训练循环并提交 PR / MR！同时也欢迎新的仿真器适配器、场景烘焙器以及更多国产加速卡与异构芯片（寒武纪 MLU、海光 DCU、摩尔线程、沐曦、AMD ROCm、Apple Metal 等）移植，目录结构和提交方式见[贡献指南](.github/CONTRIBUTING.md)。
 
 🐛 问题和 bug 请提 [GitHub Issues](https://github.com/xkqin/SpatialRT/issues)。
 

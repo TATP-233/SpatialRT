@@ -6,6 +6,7 @@ SpatialRT renders photorealistic RGB-D for embodied AI without a graphics pipeli
 
 - [Installation](installation.md): pip, CMake, Docker, clusters without `nvcc`
 - [Quickstart](quickstart.md): your first batch of frames in Python
+- [Huawei Ascend NPU Backend (`ascend_npu/`)](ascend_npu.md): standalone Ascend C (`dav-c220-vec`) SplitSpace backend for Ascend 910B / 910C, hand-crafted software-TMU changelog, and [AIV ∥ AIC RL Blog (中文)](blog_ascend_npu_zh.md)
 
 ## User guide
 

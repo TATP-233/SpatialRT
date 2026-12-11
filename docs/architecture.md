@@ -24,10 +24,14 @@ Source: [`csrc/splitspace_kernels.cu`](../csrc/splitspace_kernels.cu) (ABI in [`
 
 ```text
 SpatialRT/
-├── csrc/                  # the CUDA operator, the only copy of the kernel source
+├── csrc/                  # the CUDA operator, the only copy of the CUDA kernel source
 │   ├── splitspace_kernels.cu / .h
 │   ├── torch_bindings.cpp # optional ahead-of-time PyTorch extension (spatialrt._C)
 │   └── ue5_plugin/        # Unreal Engine 5.8.2 batch sensor and /dev/shm bridge
+├── ascend_npu/            # standalone Huawei Ascend 910B/910C (DaVinci c220 AIV) Ascend C operator
+│   ├── csrc/              # 256-lane PIPE_V software TMU, Dual-Slot 128 KB UB cache, Mode A & Mode B kernels
+│   ├── spatialrt_ascend.py# zero-copy torch_npu & standalone AscendCL runtime wrapper
+│   └── benchmarks/        # SHA-256 H2H parity/roofline suite & AIV||AIC concurrency verifier
 ├── spatialrt/             # Python package
 │   ├── ops/               # kernel loader and JIT compiler, SplitSpaceSensor, ESDFCollider
 │   ├── baker/             # capsule bakers: meshes on any CUDA GPU, or live UE 5.8.2
