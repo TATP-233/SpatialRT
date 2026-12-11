@@ -279,7 +279,9 @@ def standalone_lightfield(capsule: Path, frames: int, width: int, height: int) -
     def render(i: int) -> torch.Tensor:
         t = i / FPS
         a = -1.15 + 0.34 * t
-        eye, q, _ = camera_pose(np.array([2.8 * math.cos(a), 2.8 * math.sin(a), 1.65]), np.array([0, 0, 0.48]))
+        # Stay above the 1.70 m baked pillar at (2.25, -1.65); the old 1.65 m
+        # orbit crossed its volume around frames 30–45 and caused false jumps.
+        eye, q, _ = camera_pose(np.array([2.8 * math.cos(a), 2.8 * math.sin(a), 2.10]), np.array([0, 0, 0.48]))
         states = np.array([
             [-1.10 + 0.22 * math.sin(t), -0.55, 0.28, *quat_euler(0.25 * math.sin(t), 0.8 * t)],
             [0.88 * math.cos(0.8 * t), 0.88 * math.sin(0.8 * t), 0.34 + 0.16 * abs(math.sin(1.7 * t)), 1, 0, 0, 0],
